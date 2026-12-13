@@ -10,6 +10,8 @@ use tauri::Manager;
 pub struct AppState {
     pub sidecar_port: Mutex<u16>,
     pub sidecar_ready: Mutex<bool>,
+    /// The backend process started in release builds, so it can be stopped when the app quits.
+    pub sidecar_child: Mutex<Option<std::process::Child>>,
 }
 
 fn main() {
@@ -18,6 +20,7 @@ fn main() {
         // In dev mode the backend is launched by concurrently — already ready.
         // In release mode we launch it ourselves and wait for health.
         sidecar_ready: Mutex::new(cfg!(debug_assertions)),
+        sidecar_child: Mutex::new(None),
     };
 
     tauri::Builder::default()
@@ -56,6 +59,13 @@ fn main() {
             }
             Ok(())
         })
-        .run(tauri::generate_context!())
-        .expect("error while building tauri application");
+        .build(tauri::generate_context!())
+        .expect("error while building tauri application")
+        .run(|app_handle, event| {
+            // Stop the backend when the app quits, so it doesn't keep running
+            // (holding the model in memory and port 47474) after TURRRBO closes.
+            if let tauri::RunEvent::Exit = event {
+                sidecar::stop_backend(app_handle);
+            }
+        });
 }

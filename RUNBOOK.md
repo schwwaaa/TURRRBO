@@ -1,6 +1,6 @@
 # Adding the 5 extra models — runbook
 
-Run everything from the repo root: `/Users/tgm/Documents/SPLASH/TURRRBO`
+Run everything from the repo root (the folder with `package.json`).
 
 ---
 
@@ -11,7 +11,7 @@ is broken. Call pip *through python* (this ignores the broken shebang) and
 install the two fetch dependencies:
 
 ```bash
-backend/.venv/bin/python -m pip install requests gdown
+backend/env/bin/python -m pip install requests gdown
 ```
 
 > Before you ever build the app, rebuild the venv on Python 3.10–3.13 — 3.14
@@ -35,7 +35,7 @@ backend/models/beetles_1024/model_card.json
 ## 2. Fetch everything (self-verifying)
 
 ```bash
-backend/.venv/bin/python scripts/fetch_models.py
+backend/env/bin/python scripts/fetch_models.py
 ```
 
 This checks each existing file against its true size. The truncated
@@ -50,7 +50,7 @@ automatically**. Output is one line per model: `OK`, `DONE`, or `FAILED`.
 If you ever suspect a file is bad, force a clean re-pull of one model:
 
 ```bash
-backend/.venv/bin/python scripts/fetch_models.py --only afhq_wild_512 --force
+backend/env/bin/python scripts/fetch_models.py --only afhq_wild_512 --force
 ```
 
 ---
@@ -64,7 +64,7 @@ a browser once (this clears the scan prompt), download the `.pkl`, then convert:
 - beetles:     https://drive.google.com/file/d/1BOluDQSMzKLgJ3tipAD3tfq5p6AEv_-C/view
 
 ```bash
-backend/.venv/bin/python backend/vendor/stylegan2/legacy.py \
+backend/env/bin/python backend/vendor/stylegan2/legacy.py \
     --source=/path/to/downloaded-trypophobia.pkl \
     --dest=backend/models/trypophobia_1024/trypophobia_1024.pkl
 ```

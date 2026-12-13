@@ -146,7 +146,8 @@ async def generate(req: GenerateRequest):
 
     out_dir = Path(req.output_dir) if req.output_dir else OUTPUT_DIR
     out_dir.mkdir(parents=True, exist_ok=True)
-    run_id = f"turrrbo_{int(time.time())}"
+    # Seconds alone collide when two images finish in the same second; add a short random suffix.
+    run_id = f"turrrbo_{int(time.time())}_{uuid.uuid4().hex[:6]}"
 
     t0 = time.perf_counter()
     try:

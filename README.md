@@ -35,7 +35,7 @@ Get the current build free on Gumroad — pay what you want, no account required
 
 </div>
 
-Full usage docs live at **[turrrbo.app/docs](https://turrrbo.app/docs.html)**.
+Full usage docs live at **[turrrbo.schwwaaa.net/docs.html](https://turrrbo.schwwaaa.net/docs.html)**.
 
 <img src="./assets/divider.png" width="100%" height="14" alt="">
 
@@ -56,7 +56,7 @@ Full usage docs live at **[turrrbo.app/docs](https://turrrbo.app/docs.html)**.
 
 ## ✦ What's Inside
 
-5 pretrained models, each a different visual territory:
+11 pretrained models, each a different visual territory. The core five:
 
 | Model | Dataset | Resolution | Territory |
 |---|---|---|---|
@@ -65,6 +65,17 @@ Full usage docs live at **[turrrbo.app/docs](https://turrrbo.app/docs.html)**.
 | **Haunted Schematics** | LSUN Churches | 256px | Architecture with recombinant structural logic — arches and spires merged in ways that feel almost recognizable. |
 | **Animal Forms** | AFHQ Cats | 512px | Feline anatomy that abstracts into fur-texture fields under pressure. |
 | **Automotive Drift** | LSUN Cars | 512px | Chrome logic, strange reflections, body lines that almost make sense. |
+
+And six more, fetched with `npm run stage:models` (details in [`docs/MODELS.md`](docs/MODELS.md) and the [docs](https://turrrbo.schwwaaa.net/docs.html)):
+
+| Model id | Dataset | Resolution |
+|---|---|---|
+| `afhq_wild_512` | AFHQ Wild | 512px |
+| `brecahad_512` | BreCaHAD histopathology | 512px |
+| `lsun_horse_256` | LSUN Horses | 256px |
+| `maps_1024` | Maps (community checkpoint) | 1024px |
+| `trypophobia_1024` | Clustered-pattern imagery (community checkpoint) | 1024px |
+| `wikiart_1024` | WikiArt (community checkpoint) | 1024px |
 
 <img src="./assets/divider.png" width="100%" height="14" alt="">
 
@@ -75,7 +86,7 @@ Full usage docs live at **[turrrbo.app/docs](https://turrrbo.app/docs.html)**.
 | **Seed** | Each integer is a different identity, a different location in the model's learned world. |
 | **Truncation ψ** | How far from the average to go. Low = safe. High = strange. |
 | **Split truncation** | Push pose and texture in different directions simultaneously. |
-| **Noise strength** | Flood the surface with stochastic detail. |
+| **Noise strength** | Push the finished image's contrast: above 1 is harsher and blows out, below 1 is flatter and greyer. (It scales the output, not the model's noise inputs; use Noise mode for those.) |
 | **Style mixing** | Let two seeds share one image — coarse structure from one, fine texture from another. |
 
 <img src="./assets/divider.png" width="100%" height="14" alt="">
@@ -84,7 +95,9 @@ Full usage docs live at **[turrrbo.app/docs](https://turrrbo.app/docs.html)**.
 
 Named artistic modes, not sliders you have to guess at:
 
-`Ghost Contour` · `Thermal Hallucination` · `Overexposed Memory` · `Broken Chroma` · `TV Wreckage` · `Cartoon Corrosion` · `Structure Transplant` · `Fine Transplant`
+`None` · `Ghost Contour` · `Thermal Hallucination` · `Overexposed Memory` · `Broken Chroma` · `TV Wreckage` · `Cartoon Corrosion` · `Structure Transplant` · `Fine Transplant`
+
+Routes that raise ψ stop at 1.0, so at high ψ settings some of them look alike.
 
 ### ✎ CLIP Text Guidance (optional)
 
@@ -96,7 +109,7 @@ Type a description and the latent vector optimizes toward it. Not a prompt engin
 
 Starting points that demonstrate what the models can do:
 
-`Raw Output` · `Average Collapse` · `Full Chaos` · `Structure Swap` · `Split Truncation` · `Noise Flood` · `Ghost`
+`Raw Output` · `Average Collapse` · `Full Chaos` · `Structure Swap` · `Texture Donor` · `Split Truncation` · `Noise Flood` · `Ghost`
 
 <img src="./assets/divider.png" width="100%" height="14" alt="">
 

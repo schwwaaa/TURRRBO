@@ -44,7 +44,7 @@ pub async fn launch_backend(app: AppHandle) -> Result<(), String> {
     println!("[sidecar] sidecar:     {:?}", sidecar_path);
     println!("[sidecar] models_dir:  {:?}", models_dir);
 
-    std::process::Command::new(&sidecar_path)
+    let child = std::process::Command::new(&sidecar_path)
         .args([
             "--port",        &port.to_string(),
             "--models-dir",  models_dir.to_str().unwrap_or(""),
@@ -52,6 +52,12 @@ pub async fn launch_backend(app: AppHandle) -> Result<(), String> {
         ])
         .spawn()
         .map_err(|e| format!("Failed to spawn sidecar {:?}: {}", sidecar_path, e))?;
+
+    // Keep the process handle so stop_backend() can end it when the app quits.
+    {
+        let s = app.state::<AppState>();
+        *s.sidecar_child.lock().unwrap() = Some(child);
+    }
 
     println!("[sidecar] spawned, polling health...");
 
@@ -67,6 +73,38 @@ pub async fn launch_backend(app: AppHandle) -> Result<(), String> {
     }
 
     Err(format!("Backend not healthy after {} retries", MAX_RETRIES))
+}
+
+/// Stops the backend started by launch_backend(), if there is one.
+/// On macOS/Linux it sends SIGTERM first: the PyInstaller one-file launcher passes
+/// that on to the Python process it started, so both exit. A hard kill
+/// (SIGKILL) would only end the launcher and leave the Python process running.
+pub fn stop_backend(app: &AppHandle) {
+    let state = app.state::<AppState>();
+    let mut guard = match state.sidecar_child.lock() {
+        Ok(g) => g,
+        Err(_) => return,
+    };
+    let Some(mut child) = guard.take() else { return };
+
+    #[cfg(unix)]
+    {
+        let _ = std::process::Command::new("kill")
+            .args(["-TERM", &child.id().to_string()])
+            .status();
+        // Give it up to 3 seconds to shut down cleanly.
+        for _ in 0..30 {
+            if let Ok(Some(_)) = child.try_wait() {
+                println!("[sidecar] stopped");
+                return;
+            }
+            std::thread::sleep(Duration::from_millis(100));
+        }
+    }
+
+    let _ = child.kill();
+    let _ = child.wait();
+    println!("[sidecar] killed");
 }
 
 fn get_target_triple() -> &'static str {
