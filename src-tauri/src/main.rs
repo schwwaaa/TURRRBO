@@ -12,6 +12,8 @@ pub struct AppState {
     pub sidecar_ready: Mutex<bool>,
     /// The backend process started in release builds, so it can be stopped when the app quits.
     pub sidecar_child: Mutex<Option<std::process::Child>>,
+    /// Set when the backend could not start, so the window can say so.
+    pub sidecar_error: Mutex<Option<String>>,
 }
 
 fn main() {
@@ -21,6 +23,7 @@ fn main() {
         // In release mode we launch it ourselves and wait for health.
         sidecar_ready: Mutex::new(cfg!(debug_assertions)),
         sidecar_child: Mutex::new(None),
+        sidecar_error: Mutex::new(None),
     };
 
     tauri::Builder::default()
@@ -28,6 +31,9 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             commands::generate_image,
             commands::list_models,
+            commands::list_catalog,
+            commands::start_model_download,
+            commands::cancel_model_download,
             commands::get_model_info,
             commands::get_layer_count,
             commands::list_style_routes,
@@ -53,7 +59,11 @@ fn main() {
                             let s = handle.state::<AppState>();
                             *s.sidecar_ready.lock().unwrap() = true;
                         }
-                        Err(e) => eprintln!("[turrrbo] backend failed: {}", e),
+                        Err(e) => {
+                            eprintln!("[turrrbo] backend failed: {}", e);
+                            let s = handle.state::<AppState>();
+                            *s.sidecar_error.lock().unwrap() = Some(e);
+                        }
                     }
                 });
             }

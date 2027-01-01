@@ -17,7 +17,7 @@ export interface BackendStatus {
 }
 
 export default function App() {
-  const { setBackendStatus, backendStatus, generate, randomizeSeed, generating } = useGeneratorStore();
+  const { setBackendStatus, setBackendError, generate, randomizeSeed, generating } = useGeneratorStore();
 
   // Poll backend health until ready
   useEffect(() => {
@@ -27,7 +27,11 @@ export default function App() {
         const status = await invoke<BackendStatus>("get_backend_status");
         setBackendStatus(status);
         if (status.healthy) return;
-      } catch { /* still starting */ }
+      } catch (e) {
+        // Still starting, unless the app reports that the backend gave up.
+        const msg = String(e);
+        if (msg.startsWith("BACKEND_FAILED:")) setBackendError(msg.slice("BACKEND_FAILED:".length));
+      }
       if (!stopped) setTimeout(check, 1000);
     };
     check();

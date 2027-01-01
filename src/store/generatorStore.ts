@@ -7,6 +7,8 @@ export interface ModelInfo {
   id: string; name: string; description: string; resolution: number;
   category: string; provenance: string; checkpoint_file: string;
   recommended_psi: number; tags: string[];
+  state: "missing" | "downloading" | "ready" | "error";
+  downloaded: number; total: number; error: string | null;
 }
 
 export interface StyleRoute {
@@ -45,6 +47,11 @@ export interface HistoryEntry {
 interface GeneratorStore {
   backendStatus: BackendStatus | null;
   setBackendStatus: (s: BackendStatus) => void;
+  backendError: string | null;
+  setBackendError: (e: string | null) => void;
+
+  downloadModel: (id: string) => Promise<void>;
+  cancelDownload: (id: string) => Promise<void>;
 
   models: ModelInfo[];
   selectedModelId: string | null;
@@ -78,6 +85,7 @@ interface GeneratorStore {
   lastResult: GenerateResult | null;
   history: HistoryEntry[];
   previewImagePath: string | null;
+  restoreHistory: (entry: HistoryEntry) => void;
   generate: () => Promise<void>;
   exportImage: () => Promise<void>;
 }
@@ -90,22 +98,48 @@ export const DEFAULT_PARAMS: StyleGANParams = {
 
 const NOISE_MODES: StyleGANParams["noise_mode"][] = ["const", "random", "none"];
 
+let catalogTimer: ReturnType<typeof setTimeout> | undefined;
+
 export const useGeneratorStore = create<GeneratorStore>((set, get) => ({
   backendStatus: null,
-  setBackendStatus: (s) => set({ backendStatus: s }),
+  setBackendStatus: (s) => set({ backendStatus: s, backendError: null }),
+  backendError: null,
+  setBackendError: (e) => set({ backendError: e }),
+
+  downloadModel: async (id) => {
+    try { await invoke("start_model_download", { modelId: id }); }
+    catch (e) { console.error("start_model_download failed:", e); }
+    await get().loadModels();
+  },
+  cancelDownload: async (id) => {
+    try { await invoke("cancel_model_download", { modelId: id }); }
+    catch (e) { console.error("cancel_model_download failed:", e); }
+    await get().loadModels();
+  },
 
   models: [], selectedModelId: null,
+  // Gets the whole catalog, and keeps asking while anything is downloading.
   loadModels: async () => {
+    clearTimeout(catalogTimer);
+    let again = 0;
     try {
-      const models = await invoke<ModelInfo[]>("list_models");
+      const models = await invoke<ModelInfo[]>("list_catalog");
       set({ models });
-      if (models.length > 0 && !get().selectedModelId) {
-        const first = models[0];
-        set({ selectedModelId: first.id,
-              params: { ...DEFAULT_PARAMS, truncation_psi: first.recommended_psi } });
-        get().loadLayerCount(first.id);
+      const ready = models.find((m) => m.state === "ready");
+      if (ready && !get().selectedModelId) {
+        set({ selectedModelId: ready.id,
+              params: { ...DEFAULT_PARAMS, truncation_psi: ready.recommended_psi } });
+        get().loadLayerCount(ready.id);
       }
-    } catch (e) { console.error("list_models failed:", e); }
+      if (models.some((m) => m.state === "downloading")) again = 500;
+    } catch (e) {
+      console.error("list_catalog failed:", e);
+      again = 2000;
+    }
+    if (again) {
+      clearTimeout(catalogTimer);
+      catalogTimer = setTimeout(() => get().loadModels(), again);
+    }
   },
   selectModel: (id) => {
     const model = get().models.find((m) => m.id === id);
@@ -131,7 +165,7 @@ export const useGeneratorStore = create<GeneratorStore>((set, get) => ({
     set({ params: { ...DEFAULT_PARAMS, ...t.params },
           selectedRouteId: t.style_route });
     if (t.model_hint) {
-      const match = get().models.find((m) => m.category === t.model_hint);
+      const match = get().models.find((m) => m.category === t.model_hint && m.state === "ready");
       if (match) set({ selectedModelId: match.id });
     }
   },
@@ -177,6 +211,16 @@ export const useGeneratorStore = create<GeneratorStore>((set, get) => ({
   },
 
   generating: false, lastResult: null, history: [], previewImagePath: null,
+
+  // Put back every setting that made this image, not just the seed and ψ.
+  restoreHistory: (entry) => set({
+    selectedModelId: entry.model_id,
+    params: { ...entry.params },
+    selectedRouteId: entry.route_id,
+    textPrompt: entry.text_prompt,
+    lastResult: entry.result,
+    previewImagePath: entry.result.preview_image,
+  }),
 
   generate: async () => {
     const { selectedModelId, params, history, selectedRouteId, textPrompt, clipSteps, clipLr } = get();

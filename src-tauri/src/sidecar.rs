@@ -7,7 +7,9 @@ use tauri::{AppHandle, Manager};
 use crate::AppState;
 
 const HEALTH_URL: &str = "http://127.0.0.1:47474/health";
-const MAX_RETRIES: u32 = 60;
+// The first launch is the slowest: macOS checks the new app and the backend
+// unpacks itself. Allow two minutes before giving up.
+const MAX_RETRIES: u32 = 240;
 const RETRY_MS:   u64  = 500;
 
 pub async fn launch_backend(app: AppHandle) -> Result<(), String> {
@@ -16,11 +18,13 @@ pub async fn launch_backend(app: AppHandle) -> Result<(), String> {
         let x = *s.sidecar_port.lock().unwrap(); x
     };
 
-    // Resource dir is inside the .app bundle at Contents/Resources/
-    let resource_dir = app
+    // The model and presets are written while the app runs, so they live in the
+    // user's app data folder (~/Library/Application Support/art.turrrbo.app/ on
+    // macOS), never inside the .app. Updating the app doesn't delete them.
+    let data_dir = app
         .path_resolver()
-        .resource_dir()
-        .ok_or("Could not resolve resource directory")?;
+        .app_data_dir()
+        .ok_or("Could not resolve the app data directory")?;
 
     // Sidecar sits next to the main binary at Contents/MacOS/
     let exe_dir = std::env::current_exe()
@@ -37,8 +41,12 @@ pub async fn launch_backend(app: AppHandle) -> Result<(), String> {
         exe_dir.join("turrrbo-backend")
     };
 
-    let models_dir  = resource_dir.join("resources").join("models");
-    let presets_dir = resource_dir.join("resources").join("presets");
+    let models_dir  = data_dir.join("models");
+    let presets_dir = data_dir.join("presets");
+    for dir in [&models_dir, &presets_dir] {
+        std::fs::create_dir_all(dir)
+            .map_err(|e| format!("Could not create {:?}: {}", dir, e))?;
+    }
 
     println!("[sidecar] exe_dir:     {:?}", exe_dir);
     println!("[sidecar] sidecar:     {:?}", sidecar_path);
@@ -64,6 +72,16 @@ pub async fn launch_backend(app: AppHandle) -> Result<(), String> {
     let client = reqwest::Client::new();
     for i in 0..MAX_RETRIES {
         tokio::time::sleep(Duration::from_millis(RETRY_MS)).await;
+        // If the backend has already quit, waiting longer won't help.
+        {
+            let s = app.state::<AppState>();
+            let mut guard = s.sidecar_child.lock().unwrap();
+            if let Some(child) = guard.as_mut() {
+                if let Ok(Some(status)) = child.try_wait() {
+                    return Err(format!("The backend quit while starting ({})", status));
+                }
+            }
+        }
         if let Ok(r) = client.get(HEALTH_URL).send().await {
             if r.status().is_success() {
                 println!("[sidecar] healthy after {}ms", (i + 1) as u64 * RETRY_MS);
@@ -72,7 +90,7 @@ pub async fn launch_backend(app: AppHandle) -> Result<(), String> {
         }
     }
 
-    Err(format!("Backend not healthy after {} retries", MAX_RETRIES))
+    Err("The backend took too long to start".into())
 }
 
 /// Stops the backend started by launch_backend(), if there is one.

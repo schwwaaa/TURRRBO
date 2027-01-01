@@ -5,7 +5,7 @@ import { useGeneratorStore, HistoryEntry } from "../store/generatorStore";
 export function PreviewPanel() {
   const {
     lastResult, previewImagePath, history,
-    generating, params, exportImage,
+    generating, exportImage, selectedModelId,
   } = useGeneratorStore();
 
   const effective = lastResult?.effective_params;
@@ -32,7 +32,7 @@ export function PreviewPanel() {
         ) : !generating ? (
           <div className="preview-empty">
             <div className="preview-empty__icon">◈</div>
-            <p className="preview-empty__text">Select a model · press Space to generate</p>
+            <p className="preview-empty__text">{selectedModelId ? "Press ⌘ Enter to generate" : "Download a model to start"}</p>
           </div>
         ) : null}
       </div>
@@ -102,24 +102,13 @@ export function PreviewPanel() {
 }
 
 function HistoryThumb({ entry }: { entry: HistoryEntry }) {
-  const { setParam, selectModel, selectRoute } = useGeneratorStore();
-
-  const restore = () => {
-    selectModel(entry.model_id);
-    selectRoute(entry.route_id);
-    setParam("seed", entry.params.seed);
-    setParam("truncation_psi", entry.params.truncation_psi);
-    setParam("noise_mode", entry.params.noise_mode);
-    setParam("mix_seed", entry.params.mix_seed);
-    setParam("mix_layers", entry.params.mix_layers);
-  };
-
+  const { restoreHistory } = useGeneratorStore();
   const preview = entry.result.preview_image;
 
   return (
     <button
       className="history-thumb"
-      onClick={restore}
+      onClick={() => restoreHistory(entry)}
       title={`seed ${entry.params.seed} · ψ ${entry.params.truncation_psi.toFixed(2)} · ${entry.route_id}`}
     >
       {preview ? (

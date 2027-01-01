@@ -56,7 +56,7 @@ Full usage docs live at **[turrrbo.schwwaaa.net/docs.html](https://turrrbo.schww
 
 ## ✦ What's Inside
 
-11 pretrained models, each a different visual territory. The core five:
+11 pretrained models, each a different visual territory. You download the ones you want inside the app. The core five:
 
 | Model | Dataset | Resolution | Territory |
 |---|---|---|---|
@@ -66,7 +66,7 @@ Full usage docs live at **[turrrbo.schwwaaa.net/docs.html](https://turrrbo.schww
 | **Animal Forms** | AFHQ Cats | 512px | Feline anatomy that abstracts into fur-texture fields under pressure. |
 | **Automotive Drift** | LSUN Cars | 512px | Chrome logic, strange reflections, body lines that almost make sense. |
 
-And six more, fetched with `npm run stage:models` (details in [`docs/MODELS.md`](docs/MODELS.md) and the [docs](https://turrrbo.schwwaaa.net/docs.html)):
+And six more:
 
 | Model id | Dataset | Resolution |
 |---|---|---|
@@ -147,9 +147,9 @@ Starting points that demonstrate what the models can do:
 |---|---|
 | **OS** | macOS 12 Monterey or later (Apple Silicon M1/M2/M3 recommended) |
 | **Memory** | 8 GB RAM minimum, 16 GB recommended for the 1024px models |
-| **Storage** | ~3 GB disk space |
+| **Storage** | About 330–400 MB per model, ~4 GB for all 11 |
 | **Setup** | No Python, no terminal, no setup — for end users. (Building from source needs both — see below.) |
-| **Network** | No internet connection required after install |
+| **Network** | Needed to download models. Offline after that. (Text prompts download CLIP the first time you use one.) |
 
 <img src="./assets/divider.png" width="100%" height="14" alt="">
 
@@ -176,18 +176,15 @@ This section is for building TURRRBO from source, not for end users — grab the
 
 - Node.js + npm
 - Rust toolchain (`rustup`)
-- Python 3.10+ with a virtualenv at `backend/env`
-- `numpy<2.0` (required — the StyleGAN2 checkpoints depend on the legacy `numpy.core` API)
+- Python 3.10, 3.11 or 3.12
 
 ### Setup
 
 ```bash
 git clone <this-repo>
 cd TURRRBO
-npm install
-
-# pull model weights into backend/models
-npm run stage:models
+npm run setup
+npm run check
 ```
 
 ### Run in dev mode
@@ -196,27 +193,28 @@ npm run stage:models
 npm run tauri:dev
 ```
 
-This runs the Python backend (`backend/api/server.py`, port `47474`) and the Tauri/Vite frontend concurrently. The backend reads models from `backend/models` in dev mode.
+This runs the Python backend (`backend/api/server.py`, port `47474`) and the Tauri/Vite frontend concurrently. The first time, click **Download** next to a model in the app.
 
 ### Build a release
 
 ```bash
 npm run tauri:build
-# or, for just the .dmg:
 npm run make:dmg
 ```
 
-`src-tauri/resources/models` is symlinked to `backend/models` — the bundler follows the symlink and copies real files into the packaged app, so there's only one physical copy of the weights on disk.
+The models aren't in the `.dmg`. More in [`RUNBOOK.md`](RUNBOOK.md).
 
 ### Scripts
 
 | Script | What it does |
 |---|---|
+| `npm run setup` | Installs everything git leaves out |
+| `npm run check` | Tests the backend with a tiny fake model |
 | `npm run tauri:dev` | Backend + frontend + Tauri shell, all together, hot-reloading |
 | `npm run tauri:build` | Full production build |
 | `npm run make:dmg` | Package the `.dmg` |
 | `npm run backend` | Run just the Python backend |
-| `npm run stage:models` | Download/verify model weights |
+| `npm run sidecar` | Packs the Python backend and tests the result |
 
 <img src="./assets/divider.png" width="100%" height="14" alt="">
 

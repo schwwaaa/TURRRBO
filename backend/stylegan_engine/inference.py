@@ -23,6 +23,8 @@ class StyleGANEngine:
     def __init__(self):
         self._G = None
         self.current_model_id: Optional[str] = None
+        self.clip_model = "ViT-B/32"
+        self._clip = None
         self._device = self._resolve_device()
         print(f"[StyleGANEngine] device: {self._device}")
 
@@ -86,7 +88,8 @@ class StyleGANEngine:
             raise ValueError(f"No generator found in checkpoint. Keys: {list(data.keys())}")
 
         # MPS doesn't support float64 — cast everything to float32
-        self._G = G.eval().float().to(self._device)
+        self._G = G.eval().float().requires_grad_(False).to(self._device)
+        self._w_std = None
         self.current_model_id = model_id
         print(f"[StyleGANEngine] loaded '{model_id}' — res: {G.img_resolution}, z_dim: {G.z_dim}")
 
@@ -106,38 +109,30 @@ class StyleGANEngine:
         return self._G.num_ws
 
     @torch.no_grad()
-    def generate(
-        self,
-        seed: int,
-        truncation_psi: float,
-        noise_mode: str,
-        output_path: str,
-        preview_path: str,
-        mix_seed: Optional[int] = None,
-        mix_layers: Optional[List[int]] = None,
-        layer_weights: Optional[List[float]] = None,   # per-layer influence 0.0–2.0
-        noise_strength: float = 1.0,                   # global stochastic noise scale
-        coarse_psi: Optional[float] = None,            # override psi for coarse layers 0-3
-        fine_psi: Optional[float] = None,              # override psi for fine layers 8+
-    ):
-        if self._G is None:
-            raise RuntimeError("No model loaded.")
-
+    def _build_w(self, seed, truncation_psi, mix_seed=None, mix_layers=None,
+                 layer_weights=None, coarse_psi=None, fine_psi=None) -> torch.Tensor:
+        """Turn the settings into W: one row of 512 numbers for each layer of the network.
+        Every control except noise works by changing W. Text prompts start from it too."""
         num_ws = self._G.num_ws
 
         # Build primary W
         z = self._seed_to_z(seed)
         label = torch.zeros([1, self._G.c_dim], device=self._device)
-        w = self._G.mapping(z, label, truncation_psi=truncation_psi)
-
-        # Per-section truncation override
-        if coarse_psi is not None or fine_psi is not None:
+        if coarse_psi is None and fine_psi is None:
+            w = self._G.mapping(z, label, truncation_psi=truncation_psi)
+        else:
+            # Split truncation: coarse ψ replaces the main ψ on layers 0-3 and fine ψ
+            # replaces it on layers 8+. Start from the untruncated W (ψ = 1), so each
+            # layer is truncated once, by its own value.
+            w = self._G.mapping(z, label, truncation_psi=1.0)
             w_avg = self._G.mapping.w_avg
             for i in range(num_ws):
+                psi = truncation_psi
                 if i < 4 and coarse_psi is not None:
-                    w[0, i] = w_avg + (w[0, i] - w_avg) * coarse_psi
+                    psi = coarse_psi
                 elif i >= 8 and fine_psi is not None:
-                    w[0, i] = w_avg + (w[0, i] - w_avg) * fine_psi
+                    psi = fine_psi
+                w[0, i] = w_avg + (w[0, i] - w_avg) * psi
 
         # Style mixing
         if mix_seed is not None:
@@ -155,8 +150,36 @@ class StyleGANEngine:
                 if weight != 1.0:
                     w[0, i] = w_avg + (w[0, i] - w_avg) * weight
 
-        # Synthesize
-        img = self._G.synthesis(w, noise_mode=noise_mode)
+        return w
+
+    @torch.no_grad()
+    def generate(
+        self,
+        seed: int,
+        truncation_psi: float,
+        noise_mode: str,
+        output_path: str,
+        preview_path: str,
+        mix_seed: Optional[int] = None,
+        mix_layers: Optional[List[int]] = None,
+        layer_weights: Optional[List[float]] = None,   # per-layer influence 0.0–2.0
+        noise_strength: float = 1.0,                   # global stochastic noise scale
+        coarse_psi: Optional[float] = None,            # override psi for coarse layers 0-3
+        fine_psi: Optional[float] = None,              # override psi for fine layers 8+
+    ):
+        if self._G is None:
+            raise RuntimeError("No model loaded.")
+
+        w = self._build_w(seed, truncation_psi, mix_seed, mix_layers, layer_weights,
+                          coarse_psi, fine_psi)
+
+        self._render(w, noise_mode, noise_strength, output_path, preview_path)
+
+    def _render(self, w, noise_mode, noise_strength, output_path, preview_path):
+        """Make the image from W, then save it with a 512 px preview."""
+        # Half precision is very slow on a CPU, so use full precision there.
+        img = self._G.synthesis(w, noise_mode=noise_mode,
+                                force_fp32=self._device.type == "cpu")
 
         # Apply noise strength (post-synthesis brightness/contrast scaling as proxy)
         if noise_strength != 1.0:
@@ -175,6 +198,50 @@ class StyleGANEngine:
 
         print(f"[StyleGANEngine] wrote {output_path}")
 
+    def _load_clip(self):
+        """Load CLIP once and keep it. It runs on the CPU, or on an NVIDIA card."""
+        if self._clip is None:
+            try:
+                import clip
+            except ImportError:
+                raise RuntimeError(
+                    "Text prompts need CLIP, which isn't installed. Clear the text prompt to generate without it."
+                )
+            # CLIP downloads its own weights the first time. Give Python a list of trusted
+            # certificates, because the packed app doesn't have the system's.
+            import certifi
+            os.environ.setdefault("SSL_CERT_FILE", certifi.where())
+            device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+            model, _ = clip.load(self.clip_model, device=device)
+            self._clip = (model.eval().requires_grad_(False), clip.tokenize, device)
+        return self._clip
+
+    @torch.no_grad()
+    def _w_spread(self) -> torch.Tensor:
+        """How much W normally varies in this model. It differs a lot between models, so
+        prompts measure their steps in it. That way one step means the same everywhere."""
+        if self._w_std is None:
+            z = np.random.RandomState(0).randn(1000, self._G.z_dim).astype(np.float32)
+            label = torch.zeros([1000, self._G.c_dim], device=self._device)
+            w = self._G.mapping(torch.from_numpy(z).to(self._device), label)
+            self._w_std = w[:, 0].std(0).mean()
+        return self._w_std
+
+    @staticmethod
+    def _clip_views(img: torch.Tensor, count: int, rng) -> torch.Tensor:
+        """The whole image plus random close-ups. A change has to fit the words in all of
+        them, so CLIP can't be satisfied by faint noise that nobody can see."""
+        size = img.shape[-1]
+        views = [torch.nn.functional.interpolate(img, size=(224, 224), mode="area")]
+        for _ in range(count - 1):
+            k = int(size * rng.uniform(0.5, 1.0))
+            y, x = rng.randint(0, size - k + 1), rng.randint(0, size - k + 1)
+            crop = img[:, :, y:y + k, x:x + k]
+            view = torch.nn.functional.interpolate(
+                crop, size=(224, 224), mode="area" if k >= 224 else "bilinear")
+            views.append(view.flip(-1) if rng.rand() < 0.5 else view)
+        return torch.cat(views)
+
     @torch.enable_grad()
     def generate_clip_guided(
         self,
@@ -184,85 +251,65 @@ class StyleGANEngine:
         output_path: str,
         preview_path: str,
         seed: int = 0,
-        steps: int = 100,
+        steps: int = 80,
         lr: float = 0.05,
-        clip_weight: float = 1.0,
+        mix_seed: Optional[int] = None,
+        mix_layers: Optional[List[int]] = None,
+        layer_weights: Optional[List[float]] = None,
+        noise_strength: float = 1.0,
+        coarse_psi: Optional[float] = None,
+        fine_psi: Optional[float] = None,
     ):
         """
-        CLIP-guided generation: optimizes Z to match a text prompt.
-        Requires: pip install git+https://github.com/openai/CLIP.git
-        """
-        try:
-            import clip
-        except ImportError:
-            raise RuntimeError(
-                "CLIP not installed. Run: backend/.venv/bin/pip install git+https://github.com/openai/CLIP.git"
-            )
+        Push an image toward a text prompt.
 
+        1. Build W from the current settings: the same image you get without a prompt.
+        2. Make the image and let CLIP score how well it fits the words.
+        3. Work out which small change to each layer of W raises the score, and make it.
+        4. Repeat.
+
+        The change is made to W, layer by layer, not to the seed. The seed decides
+        everything at once, so nudging it mostly turns the image into a different
+        random one. Layers can change color and texture while the subject stays.
+
+        The model can still only draw what it was trained on. A car model asked for
+        "a cat" makes a car that is as cat-like as it can manage.
+        """
         if self._G is None:
             raise RuntimeError("No model loaded.")
 
-        # CLIP runs on CPU or CUDA — not MPS (limited support)
-        clip_device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-        clip_model, clip_preprocess = clip.load("ViT-B/32", device=clip_device)
-        clip_model.eval()
-
-        # Encode text
-        text_tokens = clip.tokenize([text_prompt]).to(clip_device)
+        clip_model, tokenize, clip_device = self._load_clip()
         with torch.no_grad():
-            text_features = clip_model.encode_text(text_tokens).float()
-            text_features = text_features / text_features.norm(dim=-1, keepdim=True)
+            text = clip_model.encode_text(tokenize([text_prompt], truncate=True).to(clip_device)).float()
+            text = text / text.norm(dim=-1, keepdim=True)
+        mean = torch.tensor([0.48145466, 0.4578275, 0.40821073], device=clip_device).view(1, 3, 1, 1)
+        std = torch.tensor([0.26862954, 0.26130258, 0.27577711], device=clip_device).view(1, 3, 1, 1)
 
-        # Initialize Z from seed, make it trainable
-        rng = np.random.RandomState(seed)
-        z_init = rng.randn(1, self._G.z_dim).astype(np.float32)
-        z = torch.from_numpy(z_init).to(self._device).requires_grad_(True)
+        w_start = self._build_w(seed, truncation_psi, mix_seed, mix_layers, layer_weights,
+                                coarse_psi, fine_psi)
+        spread = self._w_spread()
+        change = torch.zeros_like(w_start).requires_grad_(True)
+        optimizer = torch.optim.Adam([change], lr=lr)
+        rng = np.random.RandomState(seed % (2 ** 32))
+        # Random noise would move the target on every step, so it is only used at the end.
+        steady_noise = "const" if noise_mode == "random" else noise_mode
 
-        optimizer = torch.optim.Adam([z], lr=lr)
-        label = torch.zeros([1, self._G.c_dim], device=self._device)
-
-        print(f"[CLIP] optimizing for: '{text_prompt}' — {steps} steps")
-
+        print(f"[CLIP] '{text_prompt}': {steps} steps")
         for step in range(steps):
+            # Full strength at first, then settle over the last half.
+            optimizer.param_groups[0]["lr"] = lr * min(1.0, 2 * (steps - step) / steps)
+            img = self._G.synthesis(w_start + change * spread, noise_mode=steady_noise,
+                                    force_fp32=self._device.type != "cuda")
+            views = self._clip_views(img.to(clip_device), 8, rng)
+            features = clip_model.encode_image((views * 0.5 + 0.5 - mean) / std).float()
+            features = features / features.norm(dim=-1, keepdim=True)
+            loss = 1 - (features @ text.T).mean()
             optimizer.zero_grad()
-
-            w = self._G.mapping(z, label, truncation_psi=truncation_psi)
-            img = self._G.synthesis(w, noise_mode=noise_mode)
-
-            # Resize to 224x224 for CLIP
-            img_224 = torch.nn.functional.interpolate(
-                img, size=(224, 224), mode="bilinear", align_corners=False
-            )
-
-            # Normalize for CLIP
-            mean = torch.tensor([0.48145466, 0.4578275, 0.40821073], device=self._device).view(1, 3, 1, 1)
-            std  = torch.tensor([0.26862954, 0.26130258, 0.27577711], device=self._device).view(1, 3, 1, 1)
-            img_norm = (img_224 * 0.5 + 0.5 - mean) / std
-
-            # Move to CLIP device for encoding
-            img_clip = img_norm.to(clip_device)
-            image_features = clip_model.encode_image(img_clip).float()
-            image_features = image_features / image_features.norm(dim=-1, keepdim=True)
-
-            # Maximize cosine similarity
-            loss = -clip_weight * (text_features * image_features).sum()
             loss.backward()
             optimizer.step()
+            if step % 20 == 0 or step == steps - 1:
+                print(f"[CLIP] step {step + 1}/{steps} match={1 - loss.item():.3f}")
 
-            if step % 20 == 0:
-                print(f"[CLIP] step {step}/{steps} loss={loss.item():.4f}")
-
-        # Final render
         with torch.no_grad():
-            w_final = self._G.mapping(z, label, truncation_psi=truncation_psi)
-            img_final = self._G.synthesis(w_final, noise_mode=noise_mode)
-
-        img_np = (img_final.permute(0, 2, 3, 1) * 127.5 + 128).clamp(0, 255)
-        img_np = img_np[0].to(torch.uint8).cpu().numpy()
-        img_pil = PIL.Image.fromarray(img_np, "RGB")
-        img_pil.save(output_path, "PNG")
-
-        pw, ph = img_pil.size
-        scale = 512 / max(pw, ph)
-        img_pil.resize((int(pw * scale), int(ph * scale)), PIL.Image.LANCZOS).save(preview_path, "PNG")
-        print(f"[CLIP] done → {output_path}")
+            self._render(w_start + change * spread, noise_mode, noise_strength,
+                         output_path, preview_path)

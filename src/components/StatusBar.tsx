@@ -2,7 +2,7 @@
 import { useGeneratorStore } from "../store/generatorStore";
 
 export function StatusBar() {
-  const { backendStatus, selectedModelId, models } = useGeneratorStore();
+  const { backendStatus, backendError, selectedModelId, models } = useGeneratorStore();
   const model = models.find((m) => m.id === selectedModelId);
 
   return (
@@ -16,7 +16,7 @@ export function StatusBar() {
         <span className="status-text">
           {backendStatus?.healthy
             ? `backend ready · ${backendStatus.device.toUpperCase()}`
-            : "starting backend…"}
+            : backendError ? "backend failed to start" : "starting backend…"}
         </span>
       </div>
 

@@ -1,10 +1,12 @@
 # backend/requirements.txt
 # TURRRBO Python backend dependencies
 #
-# PyTorch — install separately from https://pytorch.org with the correct
-# CUDA/MPS/CPU variant for your target platform.
-# e.g. pip install torch torchvision --index-url https://download.pytorch.org/whl/cu121
-#
+# PyTorch is pinned on purpose. CLIP (text prompts) needs torch.jit.load, which
+# newer versions removed (it is gone in 2.16). After changing these two, run
+# `npm run check`: it tests a text prompt too.
+torch==2.11.0
+torchvision==0.26.0
+
 # StyleGAN2-ADA-PyTorch — clone the repo:
 # git clone https://github.com/NVlabs/stylegan2-ada-pytorch.git backend/vendor/stylegan2
 # No pip install needed — we add it to sys.path at runtime.
@@ -14,6 +16,7 @@ uvicorn[standard]==0.27.1
 pydantic==2.6.1
 Pillow==10.2.0
 numpy==1.26.4
+requests==2.32.3
+certifi
 
-# Optional: if you want to package the backend with PyInstaller
-# pyinstaller==6.4.0
+# PyInstaller is installed by scripts/build_sidecar.sh when you build the app.

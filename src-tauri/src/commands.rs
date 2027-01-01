@@ -79,7 +79,14 @@ pub async fn generate_image(
     state: State<'_, AppState>,
     request: GenerateRequest,
 ) -> Result<GenerateResponse, String> {
-    if !*state.sidecar_ready.lock().unwrap() {
+    // Ask the backend itself if startup hasn't been confirmed yet. A slow first
+    // launch must not leave Generate disabled for the rest of the session.
+    let ready = *state.sidecar_ready.lock().unwrap();
+    let ready = ready || get_backend_status(state.clone()).await.map(|s| s.healthy).unwrap_or(false);
+    if ready {
+        *state.sidecar_ready.lock().unwrap() = true;
+    }
+    if !ready {
         return Ok(GenerateResponse {
             ok: false, output_image: None, preview_image: None,
             model_id: request.model_id, run_id: String::new(),
@@ -99,6 +106,28 @@ pub async fn list_models(_state: State<'_, AppState>) -> Result<Vec<ModelInfo>, 
     let resp = client().get(api("/models")).send().await
         .map_err(|e| format!("Request failed: {}", e))?;
     resp.json::<Vec<ModelInfo>>().await.map_err(|e| format!("Parse error: {}", e))
+}
+
+// ── Model downloads (the backend does the work) ───────────────────────────────
+
+async fn model_call(req: reqwest::RequestBuilder) -> Result<serde_json::Value, String> {
+    let resp = req.send().await.map_err(|e| format!("Request failed: {}", e))?;
+    resp.json::<serde_json::Value>().await.map_err(|e| format!("Parse error: {}", e))
+}
+
+#[tauri::command]
+pub async fn list_catalog() -> Result<serde_json::Value, String> {
+    model_call(client().get(api("/catalog"))).await
+}
+
+#[tauri::command]
+pub async fn start_model_download(model_id: String) -> Result<serde_json::Value, String> {
+    model_call(client().post(api(&format!("/models/{}/download", model_id)))).await
+}
+
+#[tauri::command]
+pub async fn cancel_model_download(model_id: String) -> Result<serde_json::Value, String> {
+    model_call(client().post(api(&format!("/models/{}/cancel", model_id)))).await
 }
 
 #[tauri::command]
@@ -145,9 +174,13 @@ pub async fn save_preset(preset: serde_json::Value) -> Result<serde_json::Value,
 }
 
 #[tauri::command]
-pub async fn get_backend_status() -> Result<BackendStatus, String> {
-    let resp = client().get(api("/health")).send().await
-        .map_err(|e| format!("Request failed: {}", e))?;
+pub async fn get_backend_status(state: State<'_, AppState>) -> Result<BackendStatus, String> {
+    let resp = client().get(api("/health")).send().await.map_err(|e| {
+        match state.sidecar_error.lock().unwrap().as_ref() {
+            Some(msg) => format!("BACKEND_FAILED:{}", msg),
+            None => format!("Request failed: {}", e),
+        }
+    })?;
     resp.json::<BackendStatus>().await.map_err(|e| format!("Parse error: {}", e))
 }
 

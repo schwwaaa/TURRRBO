@@ -52,14 +52,15 @@ export function ParameterControls() {
               <span className="slider-value">{clipSteps}</span>
             </div>
             <div className="clip-row">
-              <span className="clip-label">LR</span>
+              <span className="clip-label">Strength</span>
               <input type="range" min={0.001} max={0.2} step={0.001}
                 value={clipLr} onChange={(e) => setClipLr(parseFloat(e.target.value))} />
               <span className="slider-value">{clipLr.toFixed(3)}</span>
             </div>
             <p className="control-note clip-note">
-              CLIP optimizes the latent toward your text. Slower than direct generation.
-              Requires CLIP installed.
+              Pushes the current image toward your words. Colors, textures and materials
+              work best. Each model can only draw what it was trained on.
+              Slower than a normal image.
             </p>
           </div>
         )}

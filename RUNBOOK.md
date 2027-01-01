@@ -1,94 +1,45 @@
-# Adding the 5 extra models — runbook
+# TURRRBO runbook
 
-Run everything from the repo root (the folder with `package.json`).
+Run every command in the regular Mac Terminal, from the TURRRBO folder.
 
----
-
-## 0. Fix the venv tooling (one time)
-
-Your venv is Python 3.14 and was moved from `~/Downloads`, so its `pip` script
-is broken. Call pip *through python* (this ignores the broken shebang) and
-install the two fetch dependencies:
+## Once, after cloning
 
 ```bash
-backend/env/bin/python -m pip install requests gdown
+npm run setup
 ```
 
-> Before you ever build the app, rebuild the venv on Python 3.10–3.13 — 3.14
-> breaks PyInstaller. For just fetching/converting models, the current venv is fine.
+Installs the frontend packages, creates `backend/env`, and gets NVIDIA's StyleGAN2
+code and CLIP. Needs Node, Rust and Python 3.10, 3.11 or 3.12. Ends with `Setup done.`
 
----
+## Every day
 
-## 1. Place these files
+| Command | What it does |
+|---|---|
+| `npm run check` | Tests the backend with a tiny fake model. No download. Ends with `All 22 checks passed.` |
+| `npm run tauri:dev` | Opens the app. The first time, click **Download** next to a model. |
 
-```
-scripts/fetch_models.py                               # replaces fetch_extra_models.py
-backend/models/brecahad_512/model_card.json
-backend/models/afhq_wild_512/model_card.json
-backend/models/lsun_horse_256/model_card.json
-backend/models/trypophobia_1024/model_card.json
-backend/models/beetles_1024/model_card.json
-```
-
----
-
-## 2. Fetch everything (self-verifying)
+## Release
 
 ```bash
-backend/env/bin/python scripts/fetch_models.py
+npm run tauri:build
+npm run make:dmg
 ```
 
-This checks each existing file against its true size. The truncated
-`afhq_wild_512.pkl` will be detected as invalid and **re-downloaded
-automatically**. Output is one line per model: `OK`, `DONE`, or `FAILED`.
+`tauri:build` packs the Python backend, runs the same 22 checks on the packed file,
+and stops if any of them fail. So a broken or fake backend can't end up in the app.
+The models are not in the `.dmg`: each user downloads them inside the app.
 
-- The **three NVIDIA models** (`brecahad_512`, `afhq_wild_512`, `lsun_horse_256`)
-  download and verify with no extra steps.
-- The **two Google Drive models** (`trypophobia_1024`, `beetles_1024`) may report
-  `FAILED` if Drive blocks the automated download — see step 3.
+## Where things are
 
-If you ever suspect a file is bad, force a clean re-pull of one model:
+| What | Development | Installed app |
+|---|---|---|
+| Models | `backend/models/` | `~/Library/Application Support/art.turrrbo.app/models/` |
+| Generated images | `~/turrrbo_outputs/` | `~/turrrbo_outputs/` |
 
-```bash
-backend/env/bin/python scripts/fetch_models.py --only afhq_wild_512 --force
-```
+To see a model's download again, delete its folder.
 
----
+## The models
 
-## 3. Only if the Drive models FAILED in step 2
-
-Google Drive blocks automated downloads of large public files. Open each link in
-a browser once (this clears the scan prompt), download the `.pkl`, then convert:
-
-- trypophobia: https://drive.google.com/file/d/12yYXZymadSIj74Yue1Q7RrlbIqrXggo3/view
-- beetles:     https://drive.google.com/file/d/1BOluDQSMzKLgJ3tipAD3tfq5p6AEv_-C/view
-
-```bash
-backend/env/bin/python backend/vendor/stylegan2/legacy.py \
-    --source=/path/to/downloaded-trypophobia.pkl \
-    --dest=backend/models/trypophobia_1024/trypophobia_1024.pkl
-```
-
-(Repeat for beetles with its own dest path.)
-
----
-
-## 4. Restart the backend
-
-The new models appear in the catalog. Before any distribution build, run:
-
-```bash
-npm run stage:models
-```
-
----
-
-## If a model still errors on load ("No such file" / "truncated")
-
-That means a `model_card.json` exists without a valid `.pkl` beside it. Either
-re-run step 2 for that model with `--force`, or drop the folder so the registry
-stops choking on it:
-
-```bash
-rm -rf backend/models/<id>      # e.g. trypophobia_1024
-```
+There are 11, listed in `backend/stylegan_engine/model_catalog.py`: names, descriptions
+and where each file comes from. Users download the ones they want inside the app.
+A custom model still works too: put its folder, with a `model_card.json`, next to the others.

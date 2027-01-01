@@ -18,13 +18,16 @@ build/
 
 # PyInstaller
 *.spec
+!backend/turrrbo_backend.spec
 
 # StyleGAN vendor (clone separately)
 backend/vendor/
 
-# Model checkpoints (too large for git — download via scripts/download_models.py)
+# Model checkpoints (too large for git — the app downloads it)
 backend/models/**/*.pkl
 backend/models/**/*.pt
+backend/models/**/*.part
+backend/models/**/*.etag
 
 # User data
 user_data/

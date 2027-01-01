@@ -20,6 +20,8 @@ from pydantic import BaseModel, Field
 sys.path.insert(0, str(Path(__file__).parent.parent))
 from stylegan_engine.inference import StyleGANEngine
 from stylegan_engine.model_registry import ModelRegistry
+from stylegan_engine.model_catalog import CATALOG
+from stylegan_engine.model_download import ModelDownloader
 from stylegan_engine.preset_store import PresetStore
 from stylegan_engine.style_routes import STYLE_ROUTES, apply_route
 from stylegan_engine.templates import TEMPLATES
@@ -35,6 +37,22 @@ OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 engine       = StyleGANEngine()
 registry     = ModelRegistry(MODELS_DIR)
 preset_store = PresetStore(PRESETS_DIR)
+
+def make_downloaders(models_dir: Path, base_url: Optional[str] = None) -> Dict[str, ModelDownloader]:
+    """One downloader per model. base_url replaces the real addresses in tests."""
+    return {
+        m["card"]["id"]: ModelDownloader(
+            models_dir, m["card"], f"{base_url}/{m['card']['id']}.pkl" if base_url else m["url"])
+        for m in CATALOG
+    }
+
+def refresh_models():
+    """Pick up every model on disk, including ones copied there by hand."""
+    for d in downloaders.values():
+        d.ensure_card()
+    registry.refresh()
+
+downloaders = make_downloaders(MODELS_DIR)
 
 # ── Models ────────────────────────────────────────────────────────────────────
 
@@ -118,7 +136,31 @@ async def health():
 
 @app.get("/models", response_model=List[ModelInfo])
 async def list_models():
+    """The models that are on disk and ready to use."""
+    refresh_models()
     return registry.list_all()
+
+@app.get("/catalog")
+async def list_catalog():
+    """Every model the app offers, downloaded or not, plus any custom ones on disk."""
+    refresh_models()
+    entries = [{**(registry.get(id) or d.card), **d.status()} for id, d in downloaders.items()]
+    custom = [{**m, "state": "ready", "downloaded": 0, "total": 0, "error": None}
+              for m in registry.list_all() if m["id"] not in downloaders]
+    return entries + custom
+
+def find_downloader(model_id: str) -> ModelDownloader:
+    if model_id not in downloaders:
+        raise HTTPException(404, f"Model '{model_id}' can't be downloaded")
+    return downloaders[model_id]
+
+@app.post("/models/{model_id}/download")
+async def model_download(model_id: str):
+    return find_downloader(model_id).start()
+
+@app.post("/models/{model_id}/cancel")
+def model_cancel(model_id: str):
+    return find_downloader(model_id).cancel()
 
 @app.get("/models/{model_id}", response_model=ModelInfo)
 async def get_model(model_id: str):
@@ -166,6 +208,12 @@ async def generate(req: GenerateRequest):
                 seed           = req.params.seed,
                 steps          = req.clip_steps,
                 lr             = req.clip_lr,
+                mix_seed       = req.params.mix_seed,
+                mix_layers     = req.params.mix_layers,
+                layer_weights  = req.params.layer_weights,
+                noise_strength = req.params.noise_strength,
+                coarse_psi     = req.params.coarse_psi,
+                fine_psi       = req.params.fine_psi,
             )
             clip_guided = True
         else:
@@ -250,6 +298,10 @@ if __name__ == "__main__":
                         help="Path to models directory (bundled app)")
     parser.add_argument("--presets-dir", type=str, default=None,
                         help="Path to presets directory (bundled app)")
+    parser.add_argument("--model-base-url", type=str, default=None,
+                        help="Download models from here instead (used by scripts/check.py)")
+    parser.add_argument("--clip-model", type=str, default=None,
+                        help="Use this CLIP file instead of ViT-B/32 (used by scripts/check.py)")
     args = parser.parse_args()
 
     # Override directories if passed — this is how the bundled app finds its models
@@ -263,5 +315,9 @@ if __name__ == "__main__":
     # Reinitialise registry and store with the correct paths
     registry     = ModelRegistry(MODELS_DIR)
     preset_store = PresetStore(PRESETS_DIR)
+    downloaders  = make_downloaders(MODELS_DIR, args.model_base_url)
+    refresh_models()
+    if args.clip_model:
+        engine.clip_model = args.clip_model
 
     uvicorn.run(app, host=args.host, port=args.port, log_level="info")

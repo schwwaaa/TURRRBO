@@ -13,6 +13,7 @@ class ModelRegistry:
     def __init__(self, models_dir: Path):
         self._dir = Path(models_dir)
         self._cache: Dict[str, dict] = {}
+        self._last_count = -1
         self._scan()
 
     def _scan(self):
@@ -36,7 +37,9 @@ class ModelRegistry:
             except Exception as e:
                 print(f"[ModelRegistry] failed to load {card_path}: {e}")
 
-        print(f"[ModelRegistry] {len(self._cache)} models in {self._dir}")
+        if len(self._cache) != self._last_count:
+            self._last_count = len(self._cache)
+            print(f"[ModelRegistry] {len(self._cache)} models in {self._dir}")
 
     def list_all(self) -> List[dict]:
         return list(self._cache.values())
