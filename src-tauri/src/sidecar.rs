@@ -11,6 +11,8 @@ const HEALTH_URL: &str = "http://127.0.0.1:47474/health";
 // unpacks itself. Allow two minutes before giving up.
 const MAX_RETRIES: u32 = 240;
 const RETRY_MS:   u64  = 500;
+#[cfg(windows)]
+const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
 pub async fn launch_backend(app: AppHandle) -> Result<(), String> {
     let port = {
@@ -52,7 +54,14 @@ pub async fn launch_backend(app: AppHandle) -> Result<(), String> {
     println!("[sidecar] sidecar:     {:?}", sidecar_path);
     println!("[sidecar] models_dir:  {:?}", models_dir);
 
-    let child = std::process::Command::new(&sidecar_path)
+    let mut command = std::process::Command::new(&sidecar_path);
+    // The backend is a command-line program. Without this, Windows opens a black window for it.
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        command.creation_flags(CREATE_NO_WINDOW);
+    }
+    let child = command
         .args([
             "--port",        &port.to_string(),
             "--models-dir",  models_dir.to_str().unwrap_or(""),
@@ -118,6 +127,17 @@ pub fn stop_backend(app: &AppHandle) {
             }
             std::thread::sleep(Duration::from_millis(100));
         }
+    }
+
+    // Windows has no SIGTERM, and kill() would only end the launcher. /T ends the
+    // Python process it started as well.
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        let _ = std::process::Command::new("taskkill")
+            .args(["/PID", &child.id().to_string(), "/T", "/F"])
+            .creation_flags(CREATE_NO_WINDOW)
+            .status();
     }
 
     let _ = child.kill();

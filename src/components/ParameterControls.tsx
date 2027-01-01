@@ -51,7 +51,7 @@ export function ParameterControls() {
       </div>
       <button type="button" className="panic__button" onClick={randomizeAll}>
         <img src={wolf} alt="" />
-        <span><strong>Hallucinate</strong>Randomizes every setting except your words.</span>
+        <span><strong>Hallucinate</strong>Randomizes everything but the head and your words.</span>
       </button>
     </section>
   );

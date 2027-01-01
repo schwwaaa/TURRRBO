@@ -4,10 +4,27 @@ const press = (all, on) => all.forEach((b) => b.setAttribute("aria-pressed", b =
 // Load first, then swap, so the old picture stays up instead of flashing empty.
 const show = (img, src, alt) => { const p = new Image(); img.dataset.want = src; p.onload = () => { if (img.dataset.want === src) { img.src = src; img.alt = alt; } }; p.src = src; };
 
+/** Deals out real results in a random order, without repeats until they run out. */
+function hallucinate(button, img, line, then) {
+  let deck = [];
+  button.addEventListener("click", () => {
+    if (!deck.length) deck = window.HAL.map((x) => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+    const x = deck.pop();
+    show(img, `assets/demo/hal-${x.i}.webp`, `${x.n}: ${x.s}`); line.textContent = `${x.n}: ${x.s}`;
+    if (then) then(x);
+  });
+}
+$$("[data-hal]").forEach((box) => hallucinate($(".panic", box), $(".stage", box), $(".plate", box)));
+
 const toy = $("#toy");
 if (toy) {
   const heads = $$(".head", toy), bends = $$(".bend", toy), img = $("#toy-image"), go = $("#toy-go"), line = $("#toy-line");
   const faces = [0, 1, 2, 3, 4, 5].map((i) => `assets/gui/go${i}.jpg`);
+  // Hallucinate also moves the head and bend buttons, so they match the picture.
+  hallucinate($("#toy-panic"), img, line, (x) => {
+    head = heads.find((b) => b.dataset.id === x.h) || head; press(heads, head);
+    bend = x.b; press(bends, bends.find((b) => b.dataset.bend === bend));
+  });
   let head = heads[0], bend = "mirror", at = 0, melting;
   const draw = () => {
     const seeds = head.dataset.seeds.split(","), seed = seeds[at % seeds.length];
@@ -58,7 +75,11 @@ if (links.length) {
   const parts = links.map((a) => $(a.getAttribute("href")));
   const mark = () => {
     let n = 0; parts.forEach((p, i) => { if (p.getBoundingClientRect().top < innerHeight * .35) n = i; });
+    if (links[n].hasAttribute("aria-current")) return;
     links.forEach((a, i) => i === n ? a.setAttribute("aria-current", "true") : a.removeAttribute("aria-current"));
+    // Keep the current item visible in the menu, without moving the page.
+    const box = links[n].closest("nav"), y = links[n].offsetTop - box.offsetTop;
+    if (y < box.scrollTop + 30 || y > box.scrollTop + box.clientHeight - 60) box.scrollTop = y - box.clientHeight / 2;
   };
   addEventListener("scroll", mark, { passive: true }); mark();
 }

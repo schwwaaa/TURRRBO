@@ -26,7 +26,7 @@ The frames, eyeballs, buttons and logo were all cut out of images the app's own 
 
 ![The same face with each bend](docs/assets/readme/bends.jpg)
 
-There's also style mixing between two seeds, a slider for each layer, noise that grows like mold, 10 templates, 9 style routes, batches of 16, and a button called Hallucinate. They all have pictures in [the docs](https://turrrbo.schwwaaa.net/docs.html).
+There's also style mixing between two seeds, a slider for each layer, noise that grows like mold, 10 templates, 9 style routes, batches of 16, and a button called Hallucinate that rolls the dice on all of it. They all have pictures in [the docs](https://turrrbo.schwwaaa.net/docs.html).
 
 ## It's raw material
 

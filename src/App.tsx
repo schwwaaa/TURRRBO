@@ -8,6 +8,9 @@ import { PreviewPanel } from "./components/PreviewPanel";
 import { useGeneratorStore } from "./store/generatorStore";
 import "./styles/app.css";
 
+/** The key shown for shortcuts. Both always work. */
+export const CMD = /Mac/.test(navigator.platform) ? "⌘" : "Ctrl";
+
 export interface BackendStatus {
   healthy: boolean;
   gpu_available: boolean;

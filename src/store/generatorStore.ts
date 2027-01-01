@@ -2,6 +2,7 @@
 import { create } from "zustand";
 import { invoke } from "@tauri-apps/api/tauri";
 import type { BackendStatus } from "../App";
+import { hallucinate } from "./hallucinate";
 
 export interface ModelInfo {
   id: string; name: string; description: string; resolution: number;
@@ -109,8 +110,6 @@ export const DEFAULT_PARAMS: StyleGANParams = {
   bend_mode: "none", bend_layer: 32, bend_amount: 0.35, noise_gain: 1,
 };
 
-const NOISE_MODES: StyleGANParams["noise_mode"][] = ["const", "random", "none"];
-
 let catalogTimer: ReturnType<typeof setTimeout> | undefined;
 
 export const useGeneratorStore = create<GeneratorStore>((set, get) => ({
@@ -202,30 +201,10 @@ export const useGeneratorStore = create<GeneratorStore>((set, get) => ({
     set((s) => ({ params: { ...s.params, seed: Math.floor(Math.random() * 2 ** 31) } })),
 
   randomizeAll: () => {
-    const routes = get().styleRoutes;
-    const randomRoute = routes.length > 0
-      ? routes[Math.floor(Math.random() * routes.length)].id
-      : "none";
-    const modes: StyleGANParams["noise_mode"][] = ["const", "random", "none"];
-    set({
-      params: {
-        seed: Math.floor(Math.random() * 2 ** 31),
-        truncation_psi: Math.random() * 1.2 + 0.1,
-        noise_mode: modes[Math.floor(Math.random() * modes.length)],
-        mix_seed: Math.random() > 0.6 ? Math.floor(Math.random() * 2 ** 31) : null,
-        mix_layers: null,
-        layer_weights: null,
-        noise_strength: Math.random() * 1.5 + 0.3,
-        coarse_psi: Math.random() > 0.6 ? Math.random() * 1.2 : null,
-        fine_psi: Math.random() > 0.6 ? Math.random() * 1.4 : null,
-        bend_mode: Math.random() > 0.7
-          ? (["invert", "rotate", "mirror"] as const)[Math.floor(Math.random() * 3)] : "none",
-        bend_layer: [8, 16, 32, 64, 128][Math.floor(Math.random() * 5)],
-        bend_amount: Math.random() * 0.8 + 0.1,
-        noise_gain: Math.random() > 0.7 ? Math.random() * 7 + 1 : 1,
-      },
-      selectedRouteId: randomRoute,
-    });
+    const { layerCount, models, selectedModelId, styleRoutes, textPrompt } = get();
+    const resolution = models.find((m) => m.id === selectedModelId)?.resolution ?? 1024;
+    const { clipLr, clipSteps, ...rest } = hallucinate(layerCount, resolution, styleRoutes);
+    set(textPrompt.trim() ? { ...rest, clipLr, clipSteps } : rest);
   },
 
   generating: false, lastResult: null, history: [], previewImagePath: null,

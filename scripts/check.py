@@ -36,6 +36,7 @@ sys.path.insert(0, str(ROOT / "backend" / "vendor" / "stylegan2"))
 
 FIRST, SECOND = "ffhq_1024", "maps_1024"
 passed = 0
+sys.stdout.reconfigure(encoding="utf-8")
 
 
 def check(name, ok, detail=""):
@@ -111,6 +112,14 @@ class ModelServer(http.server.BaseHTTPRequestHandler):
         pass
 
 
+def stop(proc):
+    """Stop the backend the way the app does (see src-tauri/src/sidecar.rs)."""
+    if os.name == "nt":
+        subprocess.run(["taskkill", "/PID", str(proc.pid), "/T", "/F"], capture_output=True)
+    else:
+        proc.terminate()
+
+
 def free_port():
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
@@ -136,8 +145,8 @@ def run(binary):
             "--presets-dir", str(tmp / "presets"),
             "--clip-model", str(tmp / "clip.pt"),
             "--model-base-url", f"http://127.0.0.1:{web.server_address[1]}"]
-    log = open(tmp / "backend.log", "w+")
-    env = {**os.environ, "HOME": str(tmp), "NO_PROXY": "127.0.0.1"}
+    log = open(tmp / "backend.log", "w+", encoding="utf-8", errors="replace")
+    env = {**os.environ, "HOME": str(tmp), "USERPROFILE": str(tmp), "NO_PROXY": "127.0.0.1"}
     http_ = requests.Session()
     http_.trust_env = False
     proc = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT, env=env)
@@ -255,7 +264,7 @@ def run(binary):
             generate(t["style_route"], **t["params"])
         check(f"all {len(templates)} templates generate", True)
 
-        proc.terminate()
+        stop(proc)
         proc.wait(timeout=10)
         gone = False
         try:
@@ -269,7 +278,7 @@ def run(binary):
         raise
     finally:
         if proc.poll() is None:
-            proc.terminate()
+            stop(proc)
             try:
                 proc.wait(timeout=5)
             except subprocess.TimeoutExpired:

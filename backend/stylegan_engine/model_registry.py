@@ -24,7 +24,7 @@ class ModelRegistry:
 
         for card_path in sorted(self._dir.glob("*/model_card.json")):
             try:
-                card = json.loads(card_path.read_text())
+                card = json.loads(card_path.read_text(encoding="utf-8"))
                 model_id = card.get("id")
                 if not model_id:
                     continue

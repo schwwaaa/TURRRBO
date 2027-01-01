@@ -12,6 +12,11 @@ import uuid
 from pathlib import Path
 from typing import List, Optional, Dict, Any
 
+# Windows can't print every character (ψ, emoji in a prompt) and would stop with an error.
+for stream in (sys.stdout, sys.stderr):
+    if stream is not None and hasattr(stream, "reconfigure"):
+        stream.reconfigure(encoding="utf-8", errors="replace")
+
 import torch
 import uvicorn
 from fastapi import FastAPI, HTTPException
@@ -125,8 +130,8 @@ class BackendStatus(BaseModel):
 
 @app.get("/health", response_model=BackendStatus)
 async def health():
-    gpu = torch.cuda.is_available()
-    device = "cuda" if gpu else ("mps" if torch.backends.mps.is_available() else "cpu")
+    device = engine._device.type
+    gpu = device == "cuda"
     try:
         import clip
         clip_ok = True

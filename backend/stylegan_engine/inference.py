@@ -35,6 +35,9 @@ class StyleGANEngine:
 
     @staticmethod
     def _resolve_device() -> torch.device:
+        # TURRRBO_DEVICE=cpu skips the graphics chip. Automated builds use it.
+        if os.environ.get("TURRRBO_DEVICE"):
+            return torch.device(os.environ["TURRRBO_DEVICE"])
         if torch.cuda.is_available():
             return torch.device("cuda")
         if hasattr(torch.backends, "mps") and torch.backends.mps.is_available():

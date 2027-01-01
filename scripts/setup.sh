@@ -7,6 +7,7 @@ cd "$(dirname "$0")/.."
 STYLEGAN_COMMIT="d72cc7d041b42ec8e806021a205ed9349f87c6a4"
 VENDOR="backend/vendor/stylegan2"
 PY="backend/env/bin/python3"
+case "$(uname -s)" in MINGW*|MSYS*) PY="backend/env/Scripts/python.exe";; esac
 
 echo "[1/4] Frontend packages"
 npm install --no-fund --no-audit
@@ -14,7 +15,7 @@ npm install --no-fund --no-audit
 echo "[2/4] Python environment (backend/env)"
 if ! "$PY" -c "import sys; sys.exit(0 if (3,10) <= sys.version_info[:2] <= (3,12) else 1)" 2>/dev/null; then
     BASE=""
-    for c in python3.10 python3.11 python3.12 \
+    for c in python3.10 python3.11 python3.12 python \
              "$HOME"/.pyenv/versions/3.1[0-2].*/bin/python3 \
              /opt/homebrew/bin/python3.1[0-2] /usr/local/bin/python3.1[0-2]; do
         if "$c" -c "import sys; sys.exit(0 if (3,10) <= sys.version_info[:2] <= (3,12) else 1)" 2>/dev/null; then

@@ -2,6 +2,7 @@
 import { convertFileSrc, invoke } from "@tauri-apps/api/tauri";
 import { useGeneratorStore, HistoryEntry } from "../store/generatorStore";
 import { Pills, useFace } from "./Art";
+import { CMD } from "../App";
 import wolf from "../assets/gui/wolf.jpg";
 
 const NOISE = { const: "steady noise", random: "random noise", none: "no noise" };
@@ -19,7 +20,7 @@ export function PreviewPanel() {
 
   const openFolder = async () => {
     const file = lastResult?.output_image;
-    if (file) await invoke("open_output_folder", { path: file.substring(0, file.lastIndexOf("/")) });
+    if (file) await invoke("open_output_folder", { path: file.replace(/[\\/][^\\/]*$/, "") });
   };
 
   return (
@@ -51,7 +52,7 @@ export function PreviewPanel() {
           <label htmlFor="seed">Seed</label>
           <input id="seed" type="number" min={0} max={2147483647} value={params.seed}
             onChange={(e) => setParam("seed", Math.max(0, parseInt(e.target.value, 10) || 0))} />
-          <button type="button" className="pill" onClick={randomizeSeed} title="⌘ R" aria-label="Random seed">Random</button>
+          <button type="button" className="pill" onClick={randomizeSeed} title={`${CMD} R`} aria-label="Random seed">Random</button>
         </div>
         <Pills label="How many images" options={[[1, "1"], [4, "×4"], [9, "×9"], [16, "×16"]]}
           value={batchSize} onChange={setBatchSize} disabled={generating} />
@@ -61,7 +62,7 @@ export function PreviewPanel() {
             <span>{stopping ? "Stopping" : "Stop"}</span>
           </button>
         ) : (
-          <button type="button" className={"go" + (generating ? " go--busy" : "")} title="⌘ Enter"
+          <button type="button" className={"go" + (generating ? " go--busy" : "")} title={`${CMD} Enter`}
             style={{ backgroundImage: `url(${face})` }} disabled={!selectedModelId || generating} onClick={generate}>
             <span>{generating ? "Slopping" : "Make slop"}</span>
           </button>

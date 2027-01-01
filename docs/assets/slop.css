@@ -87,6 +87,15 @@ h3.wet { font-size: 26px; }
 .part { margin-top: 46px; }
 .part__head { display: grid; gap: 9px; max-width: 46em; padding-bottom: 18px; }
 
+.panic { display: flex; align-items: center; gap: 11px; padding: 5px 16px 5px 5px; background: var(--violet); color: #fff; border: 2px solid var(--plum); border-radius: 32px 24px 30px 26px; box-shadow: inset 0 3px 4px rgba(255,255,255,.55), inset 0 -6px 10px rgba(43,5,48,.55), 0 3px 6px rgba(43,5,48,.4); text-align: left; font-size: 14px; line-height: 1.25; }
+.panic img { flex: none; width: 54px; height: 54px; border: 2px solid var(--plum); border-radius: 50%; }
+.panic strong { display: block; font: 400 24px/1.1 var(--wet); color: var(--bile); }
+.panic:hover img { transform: scale(1.12, .92) rotate(-6deg); }
+.panic:active { transform: scale(1.02, .93); }
+#toy-line { align-self: stretch; display: flex; align-items: center; min-height: 64px; line-height: 1.35; }
+.play { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 24px; align-items: start; margin: 16px 0; }
+.play > * { min-width: 0; } .play .stage { margin-top: 0; } .play .plate { display: block; margin-top: 12px; min-height: 58px; }
+
 /* The wall */
 .wall { display: grid; grid-auto-flow: dense; grid-template-columns: repeat(8, 1fr); gap: 10px; }
 .wall button { display: block; }
@@ -103,7 +112,7 @@ h3.wet { font-size: 26px; }
 .pair__pics { display: grid; grid-template-columns: 2fr 3fr; align-items: end; }
 .pair__pics img + img { margin-left: -12%; width: 112%; max-width: none; }
 .said { display: inline-block; margin-top: 9px; padding: 6px 14px; background: #fff; border: 2px solid var(--plum); border-radius: 4px 15px 17px 15px; font-weight: 600; }
-.stage { width: 100%; aspect-ratio: 1; object-fit: cover; border: 3px solid var(--plum); border-radius: 22px 17px 24px 16px; margin: 14px 0 12px; }
+.stage { width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border: 3px solid var(--plum); border-radius: 22px 17px 24px 16px; margin: 14px 0 12px; }
 .slider { display: grid; grid-template-columns: 1fr auto; align-items: baseline; }
 .slider__name { font-weight: 600; } .slider output { font-weight: 800; font-variant-numeric: tabular-nums; }
 .slider + .pills { margin-top: 14px; }
@@ -206,7 +215,7 @@ kbd { display: inline-block; min-width: 30px; padding: 2px 8px; text-align: cent
   .head .blob { width: 100%; max-width: 62px; }
   .toy__deck { grid-template-columns: minmax(0, 1fr); padding: 2px 4px 0; }
   .bends { grid-template-columns: repeat(4, 1fr); justify-items: center; }
-  .pairs { grid-template-columns: minmax(0, 1fr); }
+  .pairs, .play { grid-template-columns: minmax(0, 1fr); }
   .wall { grid-template-columns: repeat(4, 1fr); gap: 7px; }
   .row { --n: 2 !important; } .modelrow { grid-template-columns: minmax(0, 1fr); gap: 10px; } .modelrow .row { --n: 4 !important; }
   .flow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
