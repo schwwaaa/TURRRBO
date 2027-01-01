@@ -4,560 +4,560 @@ window.HAL = [
 "i": "afhq_cats_512-0",
 "h": "afhq_cats_512",
 "n": "Animal Forms",
-"b": "mirror",
-"s": "ψ −0.63, mirror 19% at 8, growth 4, contrast 1.6"
+"b": "none",
+"s": "ψ −1.15, layout ψ 1.13, texture ψ 0.47, all 16 layers, layout from another seed"
 },
 {
 "i": "afhq_cats_512-1",
 "h": "afhq_cats_512",
 "n": "Animal Forms",
-"b": "invert",
-"s": "ψ −0.99, every layer moved, invert 90% at 256, TV Wreckage"
+"b": "mirror",
+"s": "ψ 0.66, all 16 layers, texture from another seed, mirror 18% at 8, contrast 1.5"
 },
 {
 "i": "afhq_cats_512-2",
 "h": "afhq_cats_512",
 "n": "Animal Forms",
-"b": "invert",
-"s": "ψ 0.42, every layer moved, everything from another seed, invert 8% at 8, contrast 1.35"
+"b": "none",
+"s": "ψ −0.86, all 16 layers, features from another seed, contrast 1.6"
 },
 {
 "i": "afhq_cats_512-3",
 "h": "afhq_cats_512",
 "n": "Animal Forms",
 "b": "rotate",
-"s": "ψ −0.45, layout ψ 1.28, texture ψ 0.9, layout from another seed, rotate 74% at 16"
+"s": "ψ 0.32, all 16 layers, rotate 59% at 64, Thermal Hallucination"
 },
 {
 "i": "afhq_cats_512-4",
 "h": "afhq_cats_512",
 "n": "Animal Forms",
 "b": "none",
-"s": "ψ −1.25, every layer moved, features from another seed, contrast 1.65"
+"s": "ψ 0.5, texture ψ 0.59, all 16 layers, contrast 1.5"
 },
 {
 "i": "afhq_cats_512-5",
 "h": "afhq_cats_512",
 "n": "Animal Forms",
 "b": "none",
-"s": "ψ 1.07, layout ψ 0.54, texture ψ −2.14, every layer moved"
+"s": "ψ 0.91, all 16 layers, growth 0.3, Overexposed Memory"
 },
 {
 "i": "afhq_cats_512-6",
 "h": "afhq_cats_512",
 "n": "Animal Forms",
-"b": "mirror",
-"s": "ψ 0.34, mirror 100% at 256, contrast 1.95"
+"b": "none",
+"s": "ψ −1.01, all 16 layers, contrast 1.45, Overexposed Memory"
+},
+{
+"i": "afhq_cats_512-7",
+"h": "afhq_cats_512",
+"n": "Animal Forms",
+"b": "rotate",
+"s": "ψ −2.3, layout ψ 0.76, texture ψ 0.43, all 16 layers, rotate 22% at 128, contrast 1.35"
 },
 {
 "i": "afhq_cats_512-8",
 "h": "afhq_cats_512",
 "n": "Animal Forms",
 "b": "rotate",
-"s": "ψ 1.28, rotate 100% at 128, contrast 1.9"
+"s": "ψ 0.97, all 16 layers, rotate 28% at 64, Overexposed Memory"
 },
 {
 "i": "afhq_wild_512-0",
 "h": "afhq_wild_512",
 "n": "Feral Composite",
 "b": "none",
-"s": "ψ 0.79, texture ψ 0.4, features from another seed, Structure Transplant"
+"s": "ψ 0.71, all 16 layers, layout from another seed, growth 6.4, contrast 1.25"
 },
 {
 "i": "afhq_wild_512-1",
 "h": "afhq_wild_512",
 "n": "Feral Composite",
-"b": "invert",
-"s": "ψ 1.27, layer 4 at −0.2, invert 5% at 64, contrast 1.2, Overexposed Memory"
+"b": "none",
+"s": "ψ 0.81, all 16 layers, texture from another seed, growth 4.7"
 },
 {
 "i": "afhq_wild_512-2",
 "h": "afhq_wild_512",
 "n": "Feral Composite",
 "b": "none",
-"s": "ψ −0.37, layout ψ 2.28, texture ψ 0.9, layer 0 at 2.2, 1 at 3, 8 at −0.05, 14 at 1.65"
+"s": "ψ 1.97, layout ψ 0.5, all 16 layers, Broken Chroma"
 },
 {
 "i": "afhq_wild_512-3",
 "h": "afhq_wild_512",
 "n": "Feral Composite",
 "b": "rotate",
-"s": "ψ 0.69, layout ψ −0.61, texture ψ 0.97, rotate 100% at 8, growth 3.3"
+"s": "ψ −1.39, layout ψ −0.78, texture ψ 0.98, all 16 layers, rotate 100% at 128"
 },
 {
 "i": "afhq_wild_512-4",
 "h": "afhq_wild_512",
 "n": "Feral Composite",
-"b": "none",
-"s": "ψ 0.3, texture ψ −0.73, growth 3.6"
+"b": "mirror",
+"s": "ψ −0.32, all 16 layers, layout from another seed, mirror 69% at 32, contrast 1.45"
 },
 {
 "i": "afhq_wild_512-5",
 "h": "afhq_wild_512",
 "n": "Feral Composite",
-"b": "none",
-"s": "ψ 0.75, layer 0 at 2.5, 10 at −0.55, Thermal Hallucination"
+"b": "invert",
+"s": "ψ −1.36, layout ψ 0.49, all 16 layers, invert 44% at 64, contrast 1.25"
 },
 {
 "i": "afhq_wild_512-6",
 "h": "afhq_wild_512",
 "n": "Feral Composite",
-"b": "rotate",
-"s": "ψ 1.05, texture ψ −0.58, rotate 100% at 256, contrast 1.95"
+"b": "invert",
+"s": "ψ 0.75, all 16 layers, everything from another seed, invert 50% at 256"
 },
 {
 "i": "afhq_wild_512-7",
 "h": "afhq_wild_512",
 "n": "Feral Composite",
-"b": "rotate",
-"s": "ψ 1.06, layout from another seed, rotate 100% at 128, Broken Chroma"
+"b": "none",
+"s": "ψ 1.26, layout ψ 0.65, all 16 layers, layout from another seed"
 },
 {
 "i": "afhq_wild_512-8",
 "h": "afhq_wild_512",
 "n": "Feral Composite",
-"b": "rotate",
-"s": "ψ 1.44, rotate 89% at 256, contrast 0.45"
-},
-{
-"i": "brecahad_512-0",
-"h": "brecahad_512",
-"n": "Cluster Dread",
-"b": "mirror",
-"s": "ψ 1.29, layout ψ 1.13, mirror 9% at 16, contrast 1.45"
+"b": "none",
+"s": "ψ 0.45, layout ψ 0.62, all 16 layers, contrast 1.75"
 },
 {
 "i": "brecahad_512-1",
 "h": "brecahad_512",
 "n": "Cluster Dread",
-"b": "rotate",
-"s": "ψ 1.34, layer 5 at −1.8, 13 at 0.2, 15 at 2.75, rotate 13% at 16"
+"b": "none",
+"s": "ψ 0.67, all 16 layers, growth 5.4, contrast 0.6"
 },
 {
 "i": "brecahad_512-2",
 "h": "brecahad_512",
 "n": "Cluster Dread",
 "b": "none",
-"s": "ψ 1.87, texture ψ 1.39, growth 5.6, contrast 1.8"
+"s": "ψ 1.71, all 16 layers, features from another seed, Broken Chroma"
 },
 {
-"i": "brecahad_512-5",
+"i": "brecahad_512-4",
 "h": "brecahad_512",
 "n": "Cluster Dread",
-"b": "mirror",
-"s": "ψ 0.57, every layer moved, mirror 76% at 64"
-},
-{
-"i": "brecahad_512-6",
-"h": "brecahad_512",
-"n": "Cluster Dread",
-"b": "mirror",
-"s": "ψ 0.99, everything from another seed, mirror 21% at 256, contrast 1.3, Fine Transplant"
+"b": "invert",
+"s": "ψ 0.83, all 16 layers, invert 46% at 16, Overexposed Memory"
 },
 {
 "i": "brecahad_512-7",
 "h": "brecahad_512",
 "n": "Cluster Dread",
-"b": "invert",
-"s": "ψ 0.66, layer 0 at 2.55, 5 at −1.1, 6 at −0.85, 8 at 2.1, invert 88% at 32"
+"b": "none",
+"s": "ψ 1.43, layout ψ 2, texture ψ −0.65, all 16 layers, growth 8.2, Ghost Contour"
 },
 {
 "i": "brecahad_512-8",
 "h": "brecahad_512",
 "n": "Cluster Dread",
-"b": "none",
-"s": "ψ 1.43, layer 8 at 2.55, 10 at 1.7, growth 0.8, contrast 1.45"
+"b": "invert",
+"s": "ψ −1.12, texture ψ 0.49, all 16 layers, invert 29% at 16, Thermal Hallucination"
 },
 {
 "i": "ffhq_1024-0",
 "h": "ffhq_1024",
 "n": "Synthetic Portraits",
 "b": "none",
-"s": "ψ 1.1, layout ψ 1.13, layer 0 at 2.55, texture from another seed"
+"s": "ψ −0.83, all 18 layers, texture from another seed, Ghost Contour"
+},
+{
+"i": "ffhq_1024-1",
+"h": "ffhq_1024",
+"n": "Synthetic Portraits",
+"b": "rotate",
+"s": "ψ 1.32, all 18 layers, everything from another seed, rotate 57% at 16"
+},
+{
+"i": "ffhq_1024-2",
+"h": "ffhq_1024",
+"n": "Synthetic Portraits",
+"b": "invert",
+"s": "ψ 1.21, all 18 layers, invert 100% at 32, Broken Chroma"
 },
 {
 "i": "ffhq_1024-3",
 "h": "ffhq_1024",
 "n": "Synthetic Portraits",
-"b": "mirror",
-"s": "ψ −1.6, texture ψ 1.36, layer 0 at 2.95, 2 at 2.5, 7 at 2.5, 16 at 2.55, texture from another seed, mirror 7% at 128"
+"b": "none",
+"s": "ψ 1.28, all 18 layers, contrast 0.8"
 },
 {
 "i": "ffhq_1024-4",
 "h": "ffhq_1024",
 "n": "Synthetic Portraits",
 "b": "none",
-"s": "ψ 0.43, every layer moved, contrast 0.4"
+"s": "ψ 0.8, all 18 layers, layout from another seed"
+},
+{
+"i": "ffhq_1024-5",
+"h": "ffhq_1024",
+"n": "Synthetic Portraits",
+"b": "none",
+"s": "ψ 0.64, all 18 layers, texture from another seed, growth 1.6"
 },
 {
 "i": "ffhq_1024-6",
 "h": "ffhq_1024",
 "n": "Synthetic Portraits",
 "b": "rotate",
-"s": "ψ 0.37, layer 7 at −1.4, rotate 46% at 32, growth 1.9"
+"s": "ψ −1.07, all 18 layers, rotate 100% at 16, contrast 1.25"
 },
 {
 "i": "ffhq_1024-7",
 "h": "ffhq_1024",
 "n": "Synthetic Portraits",
 "b": "none",
-"s": "ψ 0.54, layout ψ 1.85, texture ψ 0.43, layout from another seed, contrast 1.7"
+"s": "ψ 0.88, all 18 layers, growth 8.1, contrast 1.4"
 },
 {
 "i": "ffhq_1024-8",
 "h": "ffhq_1024",
 "n": "Synthetic Portraits",
-"b": "none",
-"s": "ψ 0.34, layer 2 at 1.8, 9 at 2.5, 13 at −1.7, 17 at 0.15, growth 6.6"
+"b": "invert",
+"s": "ψ 1.01, all 18 layers, invert 69% at 8, growth 8.7"
 },
 {
 "i": "lsun_cars_512-0",
 "h": "lsun_cars_512",
 "n": "Automotive Drift",
-"b": "rotate",
-"s": "ψ 1.93, layout ψ 0.67, layer 4 at 0.05, texture from another seed, rotate 46% at 128"
+"b": "none",
+"s": "ψ 0.81, all 16 layers, growth 10, Broken Chroma"
 },
 {
 "i": "lsun_cars_512-1",
 "h": "lsun_cars_512",
 "n": "Automotive Drift",
-"b": "rotate",
-"s": "ψ −1.5, layer 5 at 2.5, texture from another seed, rotate 55% at 256"
+"b": "mirror",
+"s": "ψ 0.93, all 16 layers, features from another seed, mirror 7% at 8, growth 0.5"
 },
 {
 "i": "lsun_cars_512-2",
 "h": "lsun_cars_512",
 "n": "Automotive Drift",
-"b": "rotate",
-"s": "ψ −0.58, rotate 100% at 256, contrast 1.2"
+"b": "mirror",
+"s": "ψ 0.38, all 16 layers, mirror 83% at 256, contrast 1.3"
 },
 {
 "i": "lsun_cars_512-3",
 "h": "lsun_cars_512",
 "n": "Automotive Drift",
-"b": "none",
-"s": "ψ 1.37, every layer moved, layout from another seed, growth 1.7, contrast 1.8"
-},
-{
-"i": "lsun_cars_512-4",
-"h": "lsun_cars_512",
-"n": "Automotive Drift",
-"b": "rotate",
-"s": "ψ 1.46, layer 0 at 2.3, 4 at 0.05, 12 at −0.25, layout from another seed, rotate 8% at 256, contrast 0.35"
-},
-{
-"i": "lsun_cars_512-5",
-"h": "lsun_cars_512",
-"n": "Automotive Drift",
-"b": "none",
-"s": "ψ −1.14, texture ψ 0.55, layer 11 at 2.9, 13 at 2.35, texture from another seed, Ghost Contour"
+"b": "invert",
+"s": "ψ 0.87, all 16 layers, invert 38% at 8"
 },
 {
 "i": "lsun_cars_512-6",
 "h": "lsun_cars_512",
 "n": "Automotive Drift",
-"b": "none",
-"s": "ψ −1.49, layout ψ 1, texture ψ 0.36, layer 0 at 0.05, 5 at 2.2, 7 at 2.9, growth 1.3, Thermal Hallucination"
+"b": "invert",
+"s": "ψ 1.3, all 16 layers, features from another seed, invert 6% at 256"
 },
 {
 "i": "lsun_cars_512-7",
 "h": "lsun_cars_512",
 "n": "Automotive Drift",
-"b": "mirror",
-"s": "ψ 0.66, layer 3 at 2.55, 6 at 2.65, 8 at −1.9, 11 at 2.5, 14 at 2.35, everything from another seed, mirror 100% at 16, Cartoon Corrosion"
+"b": "none",
+"s": "ψ 0.81, all 16 layers, texture from another seed, contrast 1.75, Structure Transplant"
 },
 {
 "i": "lsun_cars_512-8",
 "h": "lsun_cars_512",
 "n": "Automotive Drift",
 "b": "none",
-"s": "ψ 0.86, texture ψ 1.45, features from another seed, contrast 1.6"
+"s": "ψ 0.88, all 16 layers, growth 2.3"
 },
 {
 "i": "lsun_churches_256-0",
 "h": "lsun_churches_256",
 "n": "Haunted Schematics",
-"b": "invert",
-"s": "ψ 0.89, texture from another seed, invert 100% at 128, Thermal Hallucination"
+"b": "none",
+"s": "ψ 1.18, all 14 layers, texture from another seed"
 },
 {
 "i": "lsun_churches_256-1",
 "h": "lsun_churches_256",
 "n": "Haunted Schematics",
-"b": "mirror",
-"s": "ψ 0.67, texture ψ 0.35, mirror 100% at 16, growth 0.5"
+"b": "none",
+"s": "ψ 0.36, all 14 layers, contrast 0.7, TV Wreckage"
 },
 {
 "i": "lsun_churches_256-2",
 "h": "lsun_churches_256",
 "n": "Haunted Schematics",
-"b": "none",
-"s": "ψ 1.21, texture ψ 0.35, growth 1.2, contrast 1.3"
+"b": "rotate",
+"s": "ψ 1.33, all 14 layers, rotate 64% at 64, contrast 1.85"
 },
 {
 "i": "lsun_churches_256-3",
 "h": "lsun_churches_256",
 "n": "Haunted Schematics",
-"b": "invert",
-"s": "ψ 0.73, layer 3 at 2.45, 6 at 2.3, invert 100% at 16, growth 7.6, contrast 1.7"
+"b": "none",
+"s": "ψ 1.47, layout ψ 2.18, all 14 layers"
 },
 {
 "i": "lsun_churches_256-4",
 "h": "lsun_churches_256",
 "n": "Haunted Schematics",
 "b": "none",
-"s": "ψ 0.93, texture ψ 0.52, layer 0 at −1.2, 8 at −0.4, 10 at 1.85, contrast 1.6"
-},
-{
-"i": "lsun_churches_256-5",
-"h": "lsun_churches_256",
-"n": "Haunted Schematics",
-"b": "rotate",
-"s": "ψ 1.11, layout from another seed, rotate 34% at 128, growth 1.8"
+"s": "ψ −1.09, layout ψ 0.37, texture ψ 1.36, all 14 layers, Thermal Hallucination"
 },
 {
 "i": "lsun_churches_256-6",
 "h": "lsun_churches_256",
 "n": "Haunted Schematics",
 "b": "none",
-"s": "ψ 0.88, features from another seed, growth 5.3"
+"s": "ψ 0.8, all 14 layers, texture from another seed, growth 1.7"
 },
 {
 "i": "lsun_churches_256-7",
 "h": "lsun_churches_256",
 "n": "Haunted Schematics",
-"b": "invert",
-"s": "ψ 0.84, invert 100% at 32, contrast 1.7, Broken Chroma"
+"b": "mirror",
+"s": "ψ 1.21, all 14 layers, features from another seed, mirror 88% at 16, contrast 2.55"
 },
 {
 "i": "lsun_churches_256-8",
 "h": "lsun_churches_256",
 "n": "Haunted Schematics",
-"b": "rotate",
-"s": "ψ 0.84, layout ψ −0.73, texture ψ 1.14, everything from another seed, rotate 19% at 128"
+"b": "none",
+"s": "ψ −1.02, all 14 layers, growth 8.2, contrast 1.8"
 },
 {
 "i": "lsun_horse_256-0",
 "h": "lsun_horse_256",
 "n": "Glue Factory",
 "b": "none",
-"s": "ψ 0.86, layout ψ 1.09, features from another seed, contrast 1.95"
+"s": "ψ −0.94, all 14 layers, Overexposed Memory"
 },
 {
 "i": "lsun_horse_256-1",
 "h": "lsun_horse_256",
 "n": "Glue Factory",
 "b": "none",
-"s": "ψ 1.39, features from another seed, contrast 1.45, Ghost Contour"
+"s": "ψ −1.13, layout ψ 1.03, all 14 layers, growth 6.6"
 },
 {
 "i": "lsun_horse_256-2",
 "h": "lsun_horse_256",
 "n": "Glue Factory",
 "b": "none",
-"s": "ψ −1.23, layer 1 at −0.65, 2 at 1.6, 8 at 2.6, 12 at −1.15, contrast 1.35"
+"s": "ψ 0.48, texture ψ 2.21, all 14 layers, layout from another seed"
 },
 {
 "i": "lsun_horse_256-3",
 "h": "lsun_horse_256",
 "n": "Glue Factory",
 "b": "mirror",
-"s": "ψ 0.59, layout ψ 0.59, texture ψ 1.11, texture from another seed, mirror 15% at 128, Structure Transplant"
+"s": "ψ 0.35, all 14 layers, texture from another seed, mirror 100% at 128"
 },
 {
 "i": "lsun_horse_256-4",
 "h": "lsun_horse_256",
 "n": "Glue Factory",
-"b": "none",
-"s": "ψ 1.03, layer 7 at −0.75, 8 at 2.95, layout from another seed, growth 4.6, Ghost Contour"
+"b": "invert",
+"s": "ψ 0.85, all 14 layers, invert 44% at 128"
 },
 {
 "i": "lsun_horse_256-5",
 "h": "lsun_horse_256",
 "n": "Glue Factory",
-"b": "mirror",
-"s": "ψ 0.47, layout ψ 0.99, texture ψ 1.49, mirror 61% at 32, contrast 1.75, Overexposed Memory"
+"b": "none",
+"s": "ψ 0.8, all 14 layers, growth 9.5"
 },
 {
 "i": "lsun_horse_256-6",
 "h": "lsun_horse_256",
 "n": "Glue Factory",
-"b": "rotate",
-"s": "ψ −1.3, layout ψ 0.48, texture ψ 0.82, layer 0 at 1.9, 5 at 0.05, 9 at −0.9, 11 at 1.85, rotate 66% at 32, contrast 1.4"
+"b": "none",
+"s": "ψ −0.87, all 14 layers, texture from another seed"
 },
 {
 "i": "lsun_horse_256-7",
 "h": "lsun_horse_256",
 "n": "Glue Factory",
 "b": "none",
-"s": "ψ 2.23, layer 4 at 2.25, Broken Chroma"
+"s": "ψ −0.58, all 14 layers, features from another seed, growth 0.7"
 },
 {
 "i": "lsun_horse_256-8",
 "h": "lsun_horse_256",
 "n": "Glue Factory",
-"b": "mirror",
-"s": "ψ 0.4, mirror 52% at 128, growth 3.3, Overexposed Memory"
+"b": "none",
+"s": "ψ 1.85, all 14 layers, growth 0.4, Cartoon Corrosion"
 },
 {
 "i": "maps_1024-0",
 "h": "maps_1024",
 "n": "Phantom Atlas",
-"b": "rotate",
-"s": "ψ 1.07, layout ψ 1.93, texture ψ 0.97, every layer moved, texture from another seed, rotate 31% at 8"
+"b": "none",
+"s": "ψ 0.9, texture ψ 0.75, all 18 layers, growth 1.1"
 },
 {
 "i": "maps_1024-1",
 "h": "maps_1024",
 "n": "Phantom Atlas",
-"b": "rotate",
-"s": "ψ 0.36, layout ψ 0.81, texture ψ −1.22, layer 7 at 2.15, 10 at 0.2, 11 at 2.8, 17 at 2.1, rotate 100% at 512, growth 0.6"
+"b": "none",
+"s": "ψ 2.17, all 18 layers, Ghost Contour"
 },
 {
 "i": "maps_1024-2",
 "h": "maps_1024",
 "n": "Phantom Atlas",
-"b": "rotate",
-"s": "ψ 0.84, features from another seed, rotate 37% at 512, Cartoon Corrosion"
+"b": "mirror",
+"s": "ψ 0.73, all 18 layers, features from another seed, mirror 100% at 32"
 },
 {
 "i": "maps_1024-3",
 "h": "maps_1024",
 "n": "Phantom Atlas",
+"b": "rotate",
+"s": "ψ 0.46, all 18 layers, rotate 40% at 16, contrast 1.85"
+},
+{
+"i": "maps_1024-4",
+"h": "maps_1024",
+"n": "Phantom Atlas",
 "b": "none",
-"s": "ψ 1.09, texture ψ 1.13, texture from another seed, growth 1.4"
+"s": "ψ 1.25, all 18 layers, contrast 1.6"
 },
 {
 "i": "maps_1024-5",
 "h": "maps_1024",
 "n": "Phantom Atlas",
 "b": "none",
-"s": "ψ −1.37, texture ψ 0.84, growth 4.3, Cartoon Corrosion"
+"s": "ψ 0.76, all 18 layers, features from another seed"
 },
 {
 "i": "maps_1024-6",
 "h": "maps_1024",
 "n": "Phantom Atlas",
-"b": "none",
-"s": "ψ 1.03, every layer moved, growth 1.1, Ghost Contour"
-},
-{
-"i": "maps_1024-8",
-"h": "maps_1024",
-"n": "Phantom Atlas",
-"b": "none",
-"s": "ψ 0.43, texture ψ 1.44, texture from another seed, contrast 1.3, Cartoon Corrosion"
+"b": "mirror",
+"s": "ψ 0.94, layout ψ 1.81, all 18 layers, mirror 65% at 8"
 },
 {
 "i": "metfaces_1024-0",
 "h": "metfaces_1024",
 "n": "Museum Wreckage",
-"b": "mirror",
-"s": "ψ 0.77, texture ψ 0.6, layer 4 at −0.2, 10 at 2.35, layout from another seed, mirror 49% at 256"
+"b": "none",
+"s": "ψ −2.47, all 18 layers, Broken Chroma"
 },
 {
 "i": "metfaces_1024-1",
 "h": "metfaces_1024",
 "n": "Museum Wreckage",
 "b": "none",
-"s": "ψ 0.97, growth 3.7, Thermal Hallucination"
+"s": "ψ 0.32, layout ψ 1.47, all 18 layers"
 },
 {
 "i": "metfaces_1024-2",
 "h": "metfaces_1024",
 "n": "Museum Wreckage",
-"b": "none",
-"s": "ψ 1.01, texture ψ 0.56, growth 2.3, contrast 1.9"
+"b": "mirror",
+"s": "ψ 1.45, all 18 layers, mirror 13% at 128"
 },
 {
 "i": "metfaces_1024-3",
 "h": "metfaces_1024",
 "n": "Museum Wreckage",
 "b": "none",
-"s": "ψ 0.84, layer 14 at 2.95, texture from another seed"
+"s": "ψ 0.79, all 18 layers, texture from another seed, contrast 1.5"
 },
 {
 "i": "metfaces_1024-4",
 "h": "metfaces_1024",
 "n": "Museum Wreckage",
-"b": "none",
-"s": "ψ 1.3, every layer moved, layout from another seed, growth 0.6, Cartoon Corrosion"
+"b": "rotate",
+"s": "ψ 0.52, all 18 layers, rotate 11% at 128, Overexposed Memory"
 },
 {
 "i": "metfaces_1024-5",
 "h": "metfaces_1024",
 "n": "Museum Wreckage",
-"b": "mirror",
-"s": "ψ 1.07, layout ψ 1.26, texture ψ 1.38, mirror 78% at 8, growth 0.1, Ghost Contour"
+"b": "none",
+"s": "ψ 1.43, all 18 layers"
 },
 {
 "i": "metfaces_1024-6",
 "h": "metfaces_1024",
 "n": "Museum Wreckage",
-"b": "none",
-"s": "ψ 1.32, layout ψ 0.89, growth 2.2"
+"b": "rotate",
+"s": "ψ 0.92, all 18 layers, rotate 75% at 8"
 },
 {
 "i": "metfaces_1024-7",
 "h": "metfaces_1024",
 "n": "Museum Wreckage",
+"b": "mirror",
+"s": "ψ 0.67, all 18 layers, mirror 100% at 16"
+},
+{
+"i": "wikiart_1024-0",
+"h": "wikiart_1024",
+"n": "Forgery Wing",
 "b": "none",
-"s": "ψ −2.45, texture ψ 0.86, growth 1.1"
+"s": "ψ 0.9, all 18 layers, features from another seed, growth 0.4, Overexposed Memory"
 },
 {
 "i": "wikiart_1024-1",
 "h": "wikiart_1024",
 "n": "Forgery Wing",
-"b": "mirror",
-"s": "ψ 1.46, everything from another seed, mirror 100% at 16, growth 2.2"
+"b": "none",
+"s": "ψ −1.35, all 18 layers, layout from another seed, contrast 1.4, Cartoon Corrosion"
 },
 {
 "i": "wikiart_1024-2",
 "h": "wikiart_1024",
 "n": "Forgery Wing",
-"b": "mirror",
-"s": "ψ 0.9, texture ψ −2.3, every layer moved, everything from another seed, mirror 64% at 16"
+"b": "none",
+"s": "ψ 1.47, texture ψ 0.65, all 18 layers, contrast 2.95"
 },
 {
 "i": "wikiart_1024-3",
 "h": "wikiart_1024",
 "n": "Forgery Wing",
 "b": "none",
-"s": "ψ 0.64, layout ψ 0.92, texture ψ −0.7, growth 1.6, Ghost Contour"
+"s": "ψ 0.66, all 18 layers, texture from another seed, Thermal Hallucination"
 },
 {
 "i": "wikiart_1024-4",
 "h": "wikiart_1024",
 "n": "Forgery Wing",
 "b": "mirror",
-"s": "ψ 1.43, every layer moved, mirror 22% at 16, contrast 2.55"
+"s": "ψ 1.47, all 18 layers, mirror 100% at 8"
 },
 {
 "i": "wikiart_1024-5",
 "h": "wikiart_1024",
 "n": "Forgery Wing",
-"b": "rotate",
-"s": "ψ −0.74, rotate 100% at 256, growth 1.8"
+"b": "none",
+"s": "ψ −0.5, all 18 layers, features from another seed, growth 5.2"
 },
 {
 "i": "wikiart_1024-6",
 "h": "wikiart_1024",
 "n": "Forgery Wing",
 "b": "none",
-"s": "ψ 1.29, texture ψ 0.55, growth 1.5, contrast 1.45"
+"s": "ψ 1.1, layout ψ 0.82, all 18 layers, contrast 1.55"
 },
 {
 "i": "wikiart_1024-7",
 "h": "wikiart_1024",
 "n": "Forgery Wing",
-"b": "invert",
-"s": "ψ 1.13, invert 9% at 128, growth 4.5"
+"b": "none",
+"s": "ψ 1.82, layout ψ 0.8, all 18 layers, growth 6.8"
 },
 {
 "i": "wikiart_1024-8",
 "h": "wikiart_1024",
 "n": "Forgery Wing",
-"b": "mirror",
-"s": "ψ 1.16, layout ψ 0.62, every layer moved, mirror 100% at 32, growth 9.7"
+"b": "none",
+"s": "ψ 0.87, layout ψ 1.07, texture ψ 1.23, all 18 layers, growth 7.6"
 }
 ];

@@ -1,7 +1,7 @@
 /* src/store/hallucinate.ts — the dice behind the Hallucinate button.
    Every control in Words, Shape and Break can come up, over its full range. Turning
-   all of them up at once only makes mud, so each press picks two to four kinds of
-   damage and puts the rest back to normal. Extreme values come up, but less often. */
+   all of them up at once only makes mud, so each press rolls the seed, ψ, grain and
+   every single layer, adds one to three other kinds of damage, and resets the rest. Extreme values come up, but less often. */
 import type { StyleGANParams, StyleRoute } from "./generatorStore";
 
 const between = (a: number, b: number) => a + Math.random() * (b - a);
@@ -18,13 +18,15 @@ function psi() {
   return snap(chance(0.2) ? -size : size, 0.01);
 }
 
-/** Either shove a few layers hard, or make every layer a little wrong. */
+/** Every layer moves on every press, each by its own amount, anywhere on its slider.
+    `wild` is how much of the slider this press uses: from clearly uneven to all of it. */
 function layerWeights(count: number) {
-  if (chance(0.35)) return range(0, count).map(() => snap(between(0.2, 1.9), 0.05));
-  const weights = range(0, count).map(() => 1);
-  for (let i = Math.ceil(between(0, 5)); i > 0; i--)
-    weights[pick(range(0, count))] = snap(chance(0.6) ? between(1.6, 3) : between(-2, 0.3), 0.05);
-  return weights;
+  const wild = between(0.5, 1);
+  return range(0, count).map(() => {
+    // Up to 2 above normal or 3 below it, and never so close to 1 that it looks untouched.
+    const up = chance(0.5);
+    return snap(up ? 1 + between(0.25, 2 * wild) : 1 - between(0.25, 3 * wild), 0.05);
+  });
 }
 
 /** Pick `n` different things from a list. */
@@ -33,18 +35,17 @@ function some<T>(list: readonly T[], n: number) {
   return range(0, n).map(() => left.splice(Math.floor(Math.random() * left.length), 1)[0]);
 }
 
-const DAMAGE = ["layers", "mix", "split", "bend", "growth", "contrast", "route"] as const;
+const DAMAGE = ["mix", "split", "bend", "growth", "contrast", "route"] as const;
 
 export function hallucinate(layerCount: number, resolution: number, routes: StyleRoute[]) {
-  const hit = new Set<string>(some(DAMAGE, pick([2, 3, 3, 4])));
+  const hit = new Set<string>(some(DAMAGE, pick([1, 2, 2, 3])));
   const params: StyleGANParams = {
-    seed: seed(), truncation_psi: psi(), noise_mode: pick(["const", "random", "none"] as const),
-    mix_seed: null, mix_layers: null, layer_weights: null, noise_strength: 1,
+    seed: seed(), truncation_psi: psi(), noise_mode: pick(["const", "const", "const", "random", "random", "random", "none"] as const),
+    mix_seed: null, mix_layers: null, layer_weights: layerWeights(layerCount), noise_strength: 1,
     coarse_psi: null, fine_psi: null, bend_mode: "none", bend_layer: 32, bend_amount: 0.35, noise_gain: 1,
   };
   let route = "none";
 
-  if (hit.has("layers")) params.layer_weights = layerWeights(layerCount);
   if (hit.has("mix")) {
     params.mix_seed = seed();
     // The same four choices as the buttons: layout, features, texture, all.
