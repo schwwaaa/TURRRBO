@@ -54,6 +54,9 @@ def tiny_model(path, seed=0):
                   synthesis_kwargs={"channel_base": 1024, "channel_max": 32})
     G = G.eval().requires_grad_(False)
     G.mapping.w_avg.copy_(torch.randn(64) * 0.1)
+    for name, p in G.synthesis.named_parameters():    # untrained networks start without noise
+        if name.endswith("noise_strength"):
+            p.fill_(0.1)
     # The loader expects the same entries as in a real StyleGAN2 file.
     path.write_bytes(pickle.dumps({"G": G, "D": G, "G_ema": G,
                                    "training_set_kwargs": None, "augment_pipe": None}))
@@ -230,6 +233,18 @@ def run(binary):
         check("mix seed and split truncation still work with a prompt",
               not np.array_equal(guided, generate(prompt="melting wax face, neon decay", mix_seed=5))
               and not np.array_equal(guided, generate(prompt="melting wax face, neon decay", fine_psi=1.4)))
+
+        opposite = generate(truncation_psi=-0.7)
+        check("a negative ψ gives a different image", not np.array_equal(opposite, img))
+        for mode in ("invert", "rotate", "mirror"):
+            bent = generate(bend_mode=mode, bend_layer=16, bend_amount=0.5)
+            check(f"bend: {mode} changes the image", abs(bent - img).mean() > 1)
+        check("more noise changes the image", not np.array_equal(generate(noise_gain=8), img))
+        check("one layer can be changed alone",
+              not np.array_equal(generate(layer_weights=[1, 1, 1, 1, 1, 3, 1, 1, 1, 1]), img))
+        check("bending works together with a prompt",
+              not np.array_equal(guided, generate(prompt="melting wax face, neon decay", bend_mode="invert")))
+        check("bends and noise leave no trace on the next image", np.array_equal(generate(), img))
 
         routes = get("/style-routes")
         for r in routes:

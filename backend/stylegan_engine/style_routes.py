@@ -8,7 +8,7 @@ applied on top of whatever the user has dialed in.
 StyleGAN has no text encoder. These routes work by shifting:
   - truncation_psi   (how far from the "average" the output drifts)
   - noise_mode       (surface texture behavior)
-  - psi_offset       (added to user's truncation value, clamped 0–1)
+  - psi_offset       (added to user's truncation value, up to 1.5)
   - mix_layer_preset (which layers to borrow if style mixing is active)
   - label            (display name)
   - description      (shown in UI)
@@ -103,10 +103,11 @@ def apply_route(route_id: str, params: dict) -> dict:
 
     result = dict(params)
 
-    # Shift truncation, clamp to valid range
-    result["truncation_psi"] = max(0.0, min(1.0,
-        params.get("truncation_psi", 0.7) + route["psi_offset"]
-    ))
+    # Shift truncation away from (or toward) the average. A negative ψ shifts the same
+    # way on its own side. Routes stop at 1.5, unless the slider is already past that.
+    psi = params.get("truncation_psi", 0.7)
+    size = max(0.0, min(max(1.5, abs(psi)), abs(psi) + route["psi_offset"]))
+    result["truncation_psi"] = -size if psi < 0 else size
 
     # Override noise mode if route specifies one
     if route["noise_mode_override"] is not None:

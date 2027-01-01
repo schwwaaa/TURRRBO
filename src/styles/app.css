@@ -1017,3 +1017,11 @@ kbd {
 .btn-generate--clip {
   background: linear-gradient(135deg, var(--accent) 0%, white 100%);
 }
+
+/* ── Layers, mix groups and batch ────────────────────────────────────────── */
+
+.layer-tag--active { border-color: var(--accent); color: var(--accent); }
+.layer-number { width: 18px; font-size: 11px; color: var(--text-secondary); }
+summary.control-label { cursor: pointer; }
+details.control-group:not([open]) > *:not(summary) { display: none; }
+.batch-row { margin-bottom: 8px; }

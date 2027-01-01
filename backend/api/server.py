@@ -18,7 +18,7 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
-from stylegan_engine.inference import StyleGANEngine
+from stylegan_engine.inference import BEND_MODES, PSI_LIMIT, StyleGANEngine
 from stylegan_engine.model_registry import ModelRegistry
 from stylegan_engine.model_catalog import CATALOG
 from stylegan_engine.model_download import ModelDownloader
@@ -58,7 +58,7 @@ downloaders = make_downloaders(MODELS_DIR)
 
 class StyleGANParams(BaseModel):
     seed: int                       = Field(0, ge=0)
-    truncation_psi: float           = Field(0.7, ge=0.0, le=1.5)
+    truncation_psi: float           = Field(0.7, ge=-PSI_LIMIT, le=PSI_LIMIT)
     noise_mode: str                 = Field("const")
     mix_seed: Optional[int]         = None
     mix_layers: Optional[List[int]] = None
@@ -67,6 +67,10 @@ class StyleGANParams(BaseModel):
     noise_strength: float           = Field(1.0, ge=0.0, le=3.0)
     coarse_psi: Optional[float]     = None        # psi override for coarse layers 0-3
     fine_psi: Optional[float]       = None        # psi override for fine layers 8+
+    bend_mode: str                  = Field("none", pattern=f"^({'|'.join(BEND_MODES)})$")
+    bend_layer: int                 = Field(32, ge=8, le=512)      # stage to bend, by its size
+    bend_amount: float              = Field(0.35, ge=0.0, le=1.0)  # share of channels bent
+    noise_gain: float               = Field(1.0, ge=0.0, le=10.0)  # the network's own noise
 
 class GenerateRequest(BaseModel):
     model_id: str
@@ -214,6 +218,10 @@ async def generate(req: GenerateRequest):
                 noise_strength = req.params.noise_strength,
                 coarse_psi     = req.params.coarse_psi,
                 fine_psi       = req.params.fine_psi,
+                bend_mode      = req.params.bend_mode,
+                bend_layer     = req.params.bend_layer,
+                bend_amount    = req.params.bend_amount,
+                noise_gain     = req.params.noise_gain,
             )
             clip_guided = True
         else:
@@ -229,6 +237,10 @@ async def generate(req: GenerateRequest):
                 noise_strength = req.params.noise_strength,
                 coarse_psi     = req.params.coarse_psi,
                 fine_psi       = req.params.fine_psi,
+                bend_mode      = req.params.bend_mode,
+                bend_layer     = req.params.bend_layer,
+                bend_amount    = req.params.bend_amount,
+                noise_gain     = req.params.noise_gain,
             )
             clip_guided = False
 

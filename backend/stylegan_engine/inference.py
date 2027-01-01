@@ -7,6 +7,7 @@ TF-format (old StyleGAN2) and PyTorch-format (ADA) checkpoints.
 
 import sys
 import os
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Optional, List
 
@@ -17,6 +18,10 @@ import PIL.Image
 VENDOR_DIR = Path(__file__).parent.parent / "vendor" / "stylegan2"
 if VENDOR_DIR.exists() and str(VENDOR_DIR) not in sys.path:
     sys.path.insert(0, str(VENDOR_DIR))
+
+
+PSI_LIMIT = 2.5
+BEND_MODES = ("none", "invert", "rotate", "mirror")
 
 
 class StyleGANEngine:
@@ -166,6 +171,10 @@ class StyleGANEngine:
         noise_strength: float = 1.0,                   # global stochastic noise scale
         coarse_psi: Optional[float] = None,            # override psi for coarse layers 0-3
         fine_psi: Optional[float] = None,              # override psi for fine layers 8+
+        bend_mode: str = "none",
+        bend_layer: int = 32,
+        bend_amount: float = 0.35,
+        noise_gain: float = 1.0,
     ):
         if self._G is None:
             raise RuntimeError("No model loaded.")
@@ -173,7 +182,57 @@ class StyleGANEngine:
         w = self._build_w(seed, truncation_psi, mix_seed, mix_layers, layer_weights,
                           coarse_psi, fine_psi)
 
-        self._render(w, noise_mode, noise_strength, output_path, preview_path)
+        with self._damage(seed, bend_mode, bend_layer, bend_amount, noise_gain):
+            self._render(w, noise_mode, noise_strength, output_path, preview_path)
+
+    @contextmanager
+    def _damage(self, seed, bend_mode="none", bend_layer=32, bend_amount=0.35, noise_gain=1.0):
+        """
+        Interfere with the network itself while it draws, then put it back.
+
+        StyleGAN2 draws in stages: 4x4, 8x8, 16x16 and so on up to full size. Each stage
+        passes a stack of a few hundred "channels" to the next one. Bending changes some
+        of those channels at one stage, and the later stages do their best to turn the
+        damage into a picture. Early stages (8, 16) hold the layout, later ones (64+)
+        hold texture.
+
+        noise_gain multiplies the random texture the network adds at every stage.
+        """
+        synthesis = self._G.synthesis
+        hook, saved = None, []
+        try:
+            if bend_mode != "none" and bend_amount > 0:
+                stages = [r for r in synthesis.block_resolutions if 8 <= r < synthesis.img_resolution]
+                stage = min(stages, key=lambda r: abs(r - bend_layer))
+
+                def bend(module, inputs, output):
+                    x, img = output
+                    count = max(1, round(x.shape[1] * bend_amount))
+                    order = np.random.RandomState(seed % (2 ** 32)).permutation(x.shape[1])
+                    mask = torch.zeros(x.shape[1])
+                    mask[torch.from_numpy(order[:count].copy())] = 1
+                    mask = mask.to(x.device, x.dtype).view(1, -1, 1, 1)
+                    if bend_mode == "invert":
+                        bent = x * -1.5
+                    elif bend_mode == "rotate":
+                        bent = torch.rot90(x, 1, (2, 3))
+                    else:
+                        left = x[..., : x.shape[-1] // 2]
+                        bent = torch.cat([left, left.flip(-1)], dim=-1)
+                    return x * (1 - mask) + bent * mask, img
+
+                hook = getattr(synthesis, f"b{stage}").register_forward_hook(bend)
+            if noise_gain != 1.0:
+                for name, p in synthesis.named_parameters():
+                    if name.endswith("noise_strength"):
+                        saved.append((p, p.data.clone()))
+                        p.data.mul_(noise_gain)
+            yield
+        finally:
+            if hook is not None:
+                hook.remove()
+            for p, original in saved:
+                p.data.copy_(original)
 
     def _render(self, w, noise_mode, noise_strength, output_path, preview_path):
         """Make the image from W, then save it with a 512 px preview."""
@@ -181,7 +240,8 @@ class StyleGANEngine:
         img = self._G.synthesis(w, noise_mode=noise_mode,
                                 force_fp32=self._device.type == "cpu")
 
-        # Apply noise strength (post-synthesis brightness/contrast scaling as proxy)
+        # "noise_strength" is the Contrast slider. It kept its old name so saved settings
+        # still work. The network's own noise is noise_gain, in _damage().
         if noise_strength != 1.0:
             img = img * noise_strength
 
@@ -259,6 +319,10 @@ class StyleGANEngine:
         noise_strength: float = 1.0,
         coarse_psi: Optional[float] = None,
         fine_psi: Optional[float] = None,
+        bend_mode: str = "none",
+        bend_layer: int = 32,
+        bend_amount: float = 0.35,
+        noise_gain: float = 1.0,
     ):
         """
         Push an image toward a text prompt.
@@ -295,21 +359,22 @@ class StyleGANEngine:
         steady_noise = "const" if noise_mode == "random" else noise_mode
 
         print(f"[CLIP] '{text_prompt}': {steps} steps")
-        for step in range(steps):
-            # Full strength at first, then settle over the last half.
-            optimizer.param_groups[0]["lr"] = lr * min(1.0, 2 * (steps - step) / steps)
-            img = self._G.synthesis(w_start + change * spread, noise_mode=steady_noise,
-                                    force_fp32=self._device.type != "cuda")
-            views = self._clip_views(img.to(clip_device), 8, rng)
-            features = clip_model.encode_image((views * 0.5 + 0.5 - mean) / std).float()
-            features = features / features.norm(dim=-1, keepdim=True)
-            loss = 1 - (features @ text.T).mean()
-            optimizer.zero_grad()
-            loss.backward()
-            optimizer.step()
-            if step % 20 == 0 or step == steps - 1:
-                print(f"[CLIP] step {step + 1}/{steps} match={1 - loss.item():.3f}")
+        with self._damage(seed, bend_mode, bend_layer, bend_amount, noise_gain):
+            for step in range(steps):
+                # Full strength at first, then settle over the last half.
+                optimizer.param_groups[0]["lr"] = lr * min(1.0, 2 * (steps - step) / steps)
+                img = self._G.synthesis(w_start + change * spread, noise_mode=steady_noise,
+                                        force_fp32=self._device.type != "cuda")
+                views = self._clip_views(img.to(clip_device), 8, rng)
+                features = clip_model.encode_image((views * 0.5 + 0.5 - mean) / std).float()
+                features = features / features.norm(dim=-1, keepdim=True)
+                loss = 1 - (features @ text.T).mean()
+                optimizer.zero_grad()
+                loss.backward()
+                optimizer.step()
+                if step % 20 == 0 or step == steps - 1:
+                    print(f"[CLIP] step {step + 1}/{steps} match={1 - loss.item():.3f}")
 
-        with torch.no_grad():
-            self._render(w_start + change * spread, noise_mode, noise_strength,
-                         output_path, preview_path)
+            with torch.no_grad():
+                self._render(w_start + change * spread, noise_mode, noise_strength,
+                             output_path, preview_path)

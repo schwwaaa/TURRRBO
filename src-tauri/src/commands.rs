@@ -10,23 +10,12 @@ fn api(path: &str) -> String { format!("{}{}", API_BASE, path) }
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
-#[derive(Debug, Serialize, Deserialize, Clone)]
-pub struct StyleGANParams {
-    pub seed: u64,
-    pub truncation_psi: f32,
-    pub noise_mode: String,
-    pub mix_seed: Option<u64>,
-    pub mix_layers: Option<Vec<u32>>,
-    pub layer_weights: Option<Vec<f32>>,
-    pub noise_strength: f32,
-    pub coarse_psi: Option<f32>,
-    pub fine_psi: Option<f32>,
-}
-
 #[derive(Debug, Serialize, Deserialize)]
 pub struct GenerateRequest {
     pub model_id: String,
-    pub params: StyleGANParams,
+    /// Passed through as it is. The backend checks every value, so a new control
+    /// doesn't need a change here.
+    pub params: serde_json::Value,
     pub style_route: Option<String>,
     pub text_prompt: Option<String>,
     pub clip_steps: u32,

@@ -45,7 +45,7 @@ Full usage docs live at **[turrrbo.schwwaaa.net/docs.html](https://turrrbo.schww
 - [Controls](#-controls-that-actually-mean-something)
 - [Style Routes](#-9-style-routes)
 - [CLIP Text Guidance](#-clip-text-guidance-optional)
-- [Templates](#-8-built-in-templates)
+- [Templates](#-10-built-in-templates)
 - [Who This Is For](#-fit-check)
 - [Technical Requirements](#-technical-requirements)
 - [A Note on Licensing](#-a-note-on-licensing)
@@ -84,9 +84,13 @@ And six more:
 | Control | What it does |
 |---|---|
 | **Seed** | Each integer is a different identity, a different location in the model's learned world. |
-| **Truncation ψ** | How far from the average to go. Low = safe. High = strange. |
+| **Truncation ψ** | How far from the average to go. Low = safe. High = strange. Below zero = the seed's opposite. |
 | **Split truncation** | Push pose and texture in different directions simultaneously. |
-| **Noise strength** | Push the finished image's contrast: above 1 is harsher and blows out, below 1 is flatter and greyer. (It scales the output, not the model's noise inputs; use Noise mode for those.) |
+| **Noise** | Turn up the random texture the network adds while it draws. High values grow hair, crust and shards. |
+| **Contrast** | Push the finished image: above 1 is harsher and blows out, below 1 is flatter and greyer. |
+| **Bend** | Invert, rotate or mirror part of the network's signal halfway through drawing, then let it finish. Early layers break the layout, later ones break the texture. |
+| **Layers** | One slider per layer, to exaggerate, mute or reverse each one. |
+| **Batch** | Make 4, 9 or 16 images in a row with the same settings on consecutive seeds. |
 | **Style mixing** | Let two seeds share one image — coarse structure from one, fine texture from another. |
 
 <img src="./assets/divider.png" width="100%" height="14" alt="">
@@ -105,11 +109,11 @@ Type a description and the latent vector optimizes toward it. Not a prompt engin
 
 <img src="./assets/divider.png" width="100%" height="14" alt="">
 
-## ✦ 8 Built-in Templates
+## ✦ 10 Built-in Templates
 
 Starting points that demonstrate what the models can do:
 
-`Raw Output` · `Average Collapse` · `Full Chaos` · `Structure Swap` · `Texture Donor` · `Split Truncation` · `Noise Flood` · `Ghost`
+`Raw Output` · `Average Collapse` · `Full Chaos` · `Structure Swap` · `Texture Donor` · `Split Truncation` · `Noise Flood` · `Ghost` · `Bent Mask` · `Double Front`
 
 <img src="./assets/divider.png" width="100%" height="14" alt="">
 

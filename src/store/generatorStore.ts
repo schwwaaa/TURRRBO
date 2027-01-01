@@ -31,6 +31,10 @@ export interface StyleGANParams {
   noise_strength: number;
   coarse_psi: number | null;
   fine_psi: number | null;
+  bend_mode: "none" | "invert" | "rotate" | "mirror";
+  bend_layer: number;
+  bend_amount: number;
+  noise_gain: number;
 }
 
 export interface GenerateResult {
@@ -87,6 +91,14 @@ interface GeneratorStore {
   previewImagePath: string | null;
   restoreHistory: (entry: HistoryEntry) => void;
   generate: () => Promise<void>;
+
+  // Batch: the same settings on a row of seeds, starting at the current one.
+  batchSize: number;
+  setBatchSize: (n: number) => void;
+  batchDone: number;
+  stopping: boolean;
+  stopBatch: () => void;
+  flipPsi: () => void;
   exportImage: () => Promise<void>;
 }
 
@@ -94,6 +106,7 @@ export const DEFAULT_PARAMS: StyleGANParams = {
   seed: 0, truncation_psi: 0.7, noise_mode: "const",
   mix_seed: null, mix_layers: null, layer_weights: null,
   noise_strength: 1.0, coarse_psi: null, fine_psi: null,
+  bend_mode: "none", bend_layer: 32, bend_amount: 0.35, noise_gain: 1,
 };
 
 const NOISE_MODES: StyleGANParams["noise_mode"][] = ["const", "random", "none"];
@@ -205,6 +218,11 @@ export const useGeneratorStore = create<GeneratorStore>((set, get) => ({
         noise_strength: Math.random() * 1.5 + 0.3,
         coarse_psi: Math.random() > 0.6 ? Math.random() * 1.2 : null,
         fine_psi: Math.random() > 0.6 ? Math.random() * 1.4 : null,
+        bend_mode: Math.random() > 0.7
+          ? (["invert", "rotate", "mirror"] as const)[Math.floor(Math.random() * 3)] : "none",
+        bend_layer: [8, 16, 32, 64, 128][Math.floor(Math.random() * 5)],
+        bend_amount: Math.random() * 0.8 + 0.1,
+        noise_gain: Math.random() > 0.7 ? Math.random() * 7 + 1 : 1,
       },
       selectedRouteId: randomRoute,
     });
@@ -222,31 +240,48 @@ export const useGeneratorStore = create<GeneratorStore>((set, get) => ({
     previewImagePath: entry.result.preview_image,
   }),
 
+  batchSize: 1, batchDone: 0, stopping: false,
+  setBatchSize: (n) => set({ batchSize: n }),
+  stopBatch: () => set({ stopping: true }),
+  // ψ below zero gives each seed's opposite: everything that made it unusual, reversed.
+  flipPsi: () => set((s) => ({ params: {
+    ...s.params,
+    truncation_psi: -s.params.truncation_psi,
+    coarse_psi: s.params.coarse_psi === null ? null : -s.params.coarse_psi,
+    fine_psi: s.params.fine_psi === null ? null : -s.params.fine_psi,
+  } })),
+
   generate: async () => {
-    const { selectedModelId, params, history, selectedRouteId, textPrompt, clipSteps, clipLr } = get();
-    if (!selectedModelId) return;
-    set({ generating: true });
+    // Settings are read once, so changing a slider doesn't alter a batch that is running.
+    const { selectedModelId, params: start, selectedRouteId, textPrompt, clipSteps, clipLr,
+            batchSize, generating } = get();
+    if (!selectedModelId || generating) return;
+    set({ generating: true, batchDone: 0, stopping: false });
     try {
-      const result = await invoke<GenerateResult>("generate_image", {
-        request: {
-          model_id: selectedModelId, params,
-          style_route: selectedRouteId,
-          text_prompt: textPrompt.trim() || null,
-          clip_steps: clipSteps, clip_lr: clipLr,
-          output_dir: null, session_note: null,
-        },
-      });
-      set({
-        lastResult: result, previewImagePath: result.preview_image,
-        history: [{ result, params: { ...params }, model_id: selectedModelId,
-                    route_id: selectedRouteId, text_prompt: textPrompt, timestamp: Date.now() },
-                  ...history].slice(0, 50),
-      });
+      for (let i = 0; i < batchSize && !get().stopping; i++) {
+        const params = { ...start, seed: (start.seed + i) % 2 ** 31 };
+        const result = await invoke<GenerateResult>("generate_image", {
+          request: {
+            model_id: selectedModelId, params,
+            style_route: selectedRouteId,
+            text_prompt: textPrompt.trim() || null,
+            clip_steps: clipSteps, clip_lr: clipLr,
+            output_dir: null, session_note: null,
+          },
+        });
+        if (!result.ok) { set({ lastResult: result }); break; }
+        set((s) => ({
+          lastResult: result, previewImagePath: result.preview_image, batchDone: i + 1,
+          history: [{ result, params, model_id: selectedModelId,
+                      route_id: selectedRouteId, text_prompt: textPrompt, timestamp: Date.now() },
+                    ...s.history].slice(0, 50),
+        }));
+      }
     } catch (e) {
       set({ lastResult: { ok: false, output_image: null, preview_image: null,
         model_id: selectedModelId ?? "", run_id: "", timing_ms: 0, warnings: [],
         error: String(e), effective_params: null, clip_guided: false } });
-    } finally { set({ generating: false }); }
+    } finally { set({ generating: false, stopping: false }); }
   },
 
   exportImage: async () => {

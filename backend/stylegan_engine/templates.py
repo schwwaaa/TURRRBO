@@ -122,7 +122,7 @@ TEMPLATES = [
     {
         "id": "tpl_noise_flood",
         "name": "Noise Flood",
-        "description": "High noise strength with random mode. The stochastic detail layer overwhelms the deterministic structure. Surface becomes primary.",
+        "description": "The network's own noise turned up, in random mode. Stochastic detail overwhelms the deterministic structure. Surface becomes primary.",
         "model_hint": None,
         "params": {
             "seed": 13,
@@ -131,7 +131,8 @@ TEMPLATES = [
             "mix_seed": None,
             "mix_layers": None,
             "layer_weights": None,
-            "noise_strength": 2.5,
+            "noise_strength": 1.0,
+            "noise_gain": 6.0,
             "coarse_psi": None,
             "fine_psi": None,
         },
@@ -155,6 +156,24 @@ TEMPLATES = [
             "fine_psi": None,
         },
         "style_route": "ghost_contour",
+        "text_prompt": None,
+    },
+    {
+        "id": "tpl_bent_mask",
+        "name": "Bent Mask",
+        "description": "Inverts a third of the channels while texture forms. Faces turn into painted masks, maps into woven fabric.",
+        "model_hint": None,
+        "params": {"seed": 1, "truncation_psi": 0.7, "bend_mode": "invert", "bend_layer": 64, "bend_amount": 0.33},
+        "style_route": "none",
+        "text_prompt": None,
+    },
+    {
+        "id": "tpl_double_front",
+        "name": "Double Front",
+        "description": "Mirrors the image halfway through drawing, then lets the network finish it. Cars with two fronts, symmetrical tissue.",
+        "model_hint": None,
+        "params": {"seed": 1, "truncation_psi": 0.7, "bend_mode": "mirror", "bend_layer": 32, "bend_amount": 1.0},
+        "style_route": "none",
         "text_prompt": None,
     },
 ]
