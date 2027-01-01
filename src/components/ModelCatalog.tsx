@@ -1,109 +1,75 @@
-/* src/components/ModelCatalog.tsx */
-import { useEffect } from "react";
+/* src/components/ModelCatalog.tsx — a wall of heads. Every model is a head. */
+import { useEffect, useState } from "react";
 import { ModelInfo, useGeneratorStore } from "../store/generatorStore";
 
-const CATEGORY_LABELS: Record<string, string> = {
-  face: "Portraits",
-  art: "Art / Painting",
-  architecture: "Architecture",
-  object: "Object",
-  animal: "Animal",
-  specimen: "Specimen",
-  cartography: "Cartography",
-  nature: "Nature",
-  abstract: "Abstract",
-};
-
+// Real pictures, made by each model.
+const pictures = import.meta.glob("../assets/gui/channels/*.jpg", { eager: true, import: "default" }) as Record<string, string>;
+const pictureOf = (id: string) => pictures[`../assets/gui/channels/${id}.jpg`];
 const mb = (bytes: number) => Math.round(bytes / 1_000_000);
 
 export function ModelCatalog() {
-  const { models, loadModels, backendStatus, backendError } = useGeneratorStore();
+  const { models, loadModels, selectedModelId, selectModel, backendStatus } = useGeneratorStore();
+  // A model that isn't downloaded can be looked at without switching to it.
+  const [openId, setOpenId] = useState<string | null>(null);
 
   useEffect(() => {
-    if (backendStatus?.healthy) {
-      loadModels();
-    }
+    if (backendStatus?.healthy) loadModels();
   }, [backendStatus?.healthy]);
 
-  const grouped = models.reduce<Record<string, ModelInfo[]>>((acc, m) => {
-    const cat = m.category || "other";
-    if (!acc[cat]) acc[cat] = [];
-    acc[cat].push(m);
-    return acc;
-  }, {});
+  const open = models.find((m) => m.id === (openId ?? selectedModelId)) ?? models[0];
 
   return (
-    <div className="model-catalog">
-      <div className="rail-header">Models</div>
-
-      {models.length === 0 && (
-        <div className="empty-state">
-          {backendError
-            ? `${backendError}. Quit TURRRBO and open it again.`
-            : backendStatus?.healthy ? "Loading models…" : "Starting backend…"}
-        </div>
-      )}
-
-      {Object.entries(grouped).map(([cat, items]) => (
-        <div key={cat} className="model-group">
-          <div className="model-group-label">
-            {CATEGORY_LABELS[cat] ?? cat}
-          </div>
-          {items.map((m) => m.state === "ready"
-            ? <ReadyModel key={m.id} model={m} />
-            : <DownloadableModel key={m.id} model={m} />)}
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function ReadyModel({ model: m }: { model: ModelInfo }) {
-  const { selectedModelId, selectModel } = useGeneratorStore();
-  return (
-    <button
-      className={`model-card ${selectedModelId === m.id ? "model-card--active" : ""}`}
-      onClick={() => selectModel(m.id)}
-    >
-      <span className="model-card__name">{m.name}</span>
-      <span className="model-card__res">{m.resolution}px</span>
-      <p className="model-card__desc">{m.description}</p>
-      <div className="model-card__tags">
-        {m.tags.slice(0, 3).map((t) => (
-          <span key={t} className="tag">{t}</span>
-        ))}
+    <section className="fill" aria-label="Models">
+      <div className="scroll">
+        <h2 className="title">Pick a head</h2>
+        <ul className="heads">
+          {models.map((m) => {
+            const ready = m.state === "ready";
+            return (
+              <li key={m.id}>
+                <button type="button" aria-pressed={ready && m.id === selectedModelId}
+                  className={"head" + (ready ? "" : " head--away") + (open?.id === m.id ? " head--open" : "")}
+                  onClick={() => { if (ready) { selectModel(m.id); setOpenId(null); } else setOpenId(m.id); }}>
+                  <span className="head__pic">
+                    {pictureOf(m.id) ? <img src={pictureOf(m.id)} alt="" /> : <b aria-hidden="true">?</b>}
+                    {!ready && <i className="head__badge" aria-hidden="true">
+                      {m.state === "downloading" && m.total > 0 ? `${Math.floor((m.downloaded / m.total) * 100)}%` : "↓"}
+                    </i>}
+                  </span>
+                  <span className="head__name">{m.name}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+        {open && <HeadInfo model={open} />}
       </div>
-    </button>
+    </section>
   );
 }
 
-function DownloadableModel({ model: m }: { model: ModelInfo }) {
+function HeadInfo({ model: m }: { model: ModelInfo }) {
   const { downloadModel, cancelDownload } = useGeneratorStore();
   const percent = m.total > 0 ? Math.floor((m.downloaded / m.total) * 100) : 0;
-
   return (
-    <div className="model-card model-card--missing">
-      <span className="model-card__name">{m.name}</span>
-      <span className="model-card__res">{m.resolution}px</span>
-      <p className="model-card__desc">{m.description}</p>
-      <p className="model-card__source">{m.provenance}</p>
-      {m.state === "downloading" ? (
+    <div className="about">
+      <h3>{m.name}</h3>
+      <p>{m.description}</p>
+      <p className="note">{m.resolution}px. {m.provenance}.</p>
+      {m.state === "downloading" && (
         <>
-          <div className="model-card__track" role="progressbar"
-            aria-label={`${m.name} download`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
-            <div className="model-card__fill" style={{ width: `${percent}%` }} />
-          </div>
-          <div className="model-card__row">
+          <div className="tube" role="progressbar" aria-label={`${m.name} download`}
+            aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}><div style={{ width: `${percent}%` }} /></div>
+          <div className="row">
             <span>{m.total > 0 ? `${mb(m.downloaded)} of ${mb(m.total)} MB` : "Connecting…"}</span>
-            <button className="btn-action" aria-label={`Cancel ${m.name}`}
-              onClick={() => cancelDownload(m.id)}>Cancel</button>
+            <button type="button" className="pill" aria-label={`Cancel ${m.name}`} onClick={() => cancelDownload(m.id)}>Cancel</button>
           </div>
         </>
-      ) : (
+      )}
+      {(m.state === "missing" || m.state === "error") && (
         <>
-          {m.error && <p className="model-card__error">{m.error}</p>}
-          <button className="btn-action btn-action--primary" aria-label={`Download ${m.name}`}
-            onClick={() => downloadModel(m.id)}>
+          {m.error && <p className="about__error">{m.error}</p>}
+          <button type="button" className="button" aria-label={`Download ${m.name}`} onClick={() => downloadModel(m.id)}>
             {m.downloaded > 0 ? "Continue download" : "Download"}
           </button>
         </>

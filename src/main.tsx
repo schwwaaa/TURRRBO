@@ -1,3 +1,7 @@
+import "@fontsource/rubik/latin-400.css";
+import "@fontsource/rubik/latin-600.css";
+import "@fontsource/rubik/latin-800.css";
+import "@fontsource/rubik-wet-paint/latin-400.css";
 /* src/main.tsx */
 import React from "react";
 import ReactDOM from "react-dom/client";

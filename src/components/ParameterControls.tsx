@@ -1,19 +1,24 @@
-/* src/components/ParameterControls.tsx */
-import { useEffect } from "react";
-import { useGeneratorStore } from "../store/generatorStore";
+/* src/components/ParameterControls.tsx — everything that changes the image, in three tabs. */
+import { CSSProperties, useEffect, useState } from "react";
+import { StyleGANParams, useGeneratorStore } from "../store/generatorStore";
+import { Pills, Slider, eyeFor } from "./Art";
+import mouth from "../assets/gui/mouth.png";
+import nose from "../assets/gui/nose.png";
+import wrong from "../assets/gui/wrong.png";
+import wolf from "../assets/gui/wolf.jpg";
+import bendNone from "../assets/gui/bend-none.jpg";
+import bendInvert from "../assets/gui/bend-invert.jpg";
+import bendRotate from "../assets/gui/bend-rotate.jpg";
+import bendMirror from "../assets/gui/bend-mirror.jpg";
+
+const TABS = [["words", "Words", mouth], ["shape", "Shape", nose], ["break", "Break", wrong]] as const;
+type Tab = (typeof TABS)[number][0];
+
+const range = (from: number, to: number) => Array.from({ length: Math.max(0, to - from) }, (_, i) => from + i);
 
 export function ParameterControls() {
-  const {
-    params, setParam, randomizeSeed, randomizeAll,
-    generate, generating, selectedModelId,
-    styleRoutes, selectedRouteId, loadStyleRoutes, selectRoute,
-    templates, loadTemplates, applyTemplate,
-    textPrompt, setTextPrompt, clipSteps, setClipSteps, clipLr, setClipLr,
-    layerCount, backendStatus, models,
-    batchSize, setBatchSize, batchDone, stopping, stopBatch, flipPsi,
-  } = useGeneratorStore();
-
-  const canGenerate = !!selectedModelId && !generating;
+  const { randomizeAll, loadStyleRoutes, loadTemplates, backendStatus, textPrompt, params } = useGeneratorStore();
+  const [tab, setTab] = useState<Tab>("words");
 
   useEffect(() => {
     if (backendStatus?.healthy) {
@@ -22,322 +27,195 @@ export function ParameterControls() {
     }
   }, [backendStatus?.healthy]);
 
-  const activeRoute = styleRoutes.find((r) => r.id === selectedRouteId);
-  const resolution = models.find((m) => m.id === selectedModelId)?.resolution ?? 1024;
-  const bendLayers = [8, 16, 32, 64, 128, 256, 512].filter((r) => r < resolution);
-  const bendIndex = Math.max(0, bendLayers.findIndex((r) => r >= Math.min(params.bend_layer, bendLayers[bendLayers.length - 1])));
-  const range = (from: number, to: number) => Array.from({ length: to - from }, (_, i) => from + i);
-  const mixGroups: [string, number[]][] = [
-    ["coarse", range(0, 4)], ["mid", range(4, 8)],
-    ["fine", range(8, layerCount)], ["all", range(0, layerCount)],
-  ];
-  // No choice means coarse: that is what the backend does.
-  const mixLayers = (params.mix_layers ?? range(0, 4)).filter((l) => l < layerCount);
-  const weights = range(0, layerCount).map((i) => params.layer_weights?.[i] ?? 1);
-  const isClipMode = textPrompt.trim().length > 0;
+  // A dot on a tab means something in it is changing the image.
+  const busy: Record<Tab, boolean> = {
+    words: textPrompt.trim().length > 0,
+    shape: params.mix_seed !== null || params.coarse_psi !== null || params.fine_psi !== null || params.layer_weights !== null,
+    break: params.bend_mode !== "none" || params.noise_gain !== 1 || params.noise_strength !== 1 || params.noise_mode !== "const",
+  };
 
   return (
-    <div className="param-controls">
-      <div className="rail-header">Controls</div>
-
-      {/* ── Text Prompt ── */}
-      <div className="control-group">
-        <label className="control-label">
-          Text Prompt
-          <span className={"control-hint " + (isClipMode ? "hint--active" : "")}>
-            {isClipMode ? "CLIP-guided" : "optional"}
-          </span>
-        </label>
-        <textarea
-          className={"prompt-input " + (isClipMode ? "prompt-input--active" : "")}
-          placeholder="e.g. melting wax face, neon decay, oil spill portrait…"
-          value={textPrompt}
-          onChange={(e) => setTextPrompt(e.target.value)}
-          rows={3}
-        />
-        {isClipMode && (
-          <div className="clip-options">
-            <div className="clip-row">
-              <span className="clip-label">Steps</span>
-              <input type="range" min={10} max={300} step={10}
-                value={clipSteps} onChange={(e) => setClipSteps(parseInt(e.target.value))} />
-              <span className="slider-value">{clipSteps}</span>
-            </div>
-            <div className="clip-row">
-              <span className="clip-label">Strength</span>
-              <input type="range" min={0.001} max={0.2} step={0.001}
-                value={clipLr} onChange={(e) => setClipLr(parseFloat(e.target.value))} />
-              <span className="slider-value">{clipLr.toFixed(3)}</span>
-            </div>
-            <p className="control-note clip-note">
-              Pushes the current image toward your words. Colors, textures and materials
-              work best. Each model can only draw what it was trained on.
-              Slower than a normal image.
-            </p>
-          </div>
-        )}
+    <section className="fill" aria-label="Controls">
+      <div className="tabs" role="tablist">
+        {TABS.map(([id, name, part]) => (
+          <button key={id} type="button" role="tab" id={`tab-${id}`} aria-selected={tab === id} aria-controls="controls"
+            className="tab" onClick={() => setTab(id)}>
+            <img src={part} alt="" />{name}{busy[id] && <i className="tab__dot" title="In use" />}
+          </button>
+        ))}
       </div>
-
-      {/* ── Style Route ── */}
-      <div className="control-group">
-        <label className="control-label">
-          Style Route
-          <span className="control-hint">Artistic intent</span>
-        </label>
-        <select className="route-select" value={selectedRouteId}
-          onChange={(e) => selectRoute(e.target.value)}>
-          {styleRoutes.map((r) => (
-            <option key={r.id} value={r.id}>{r.label}</option>
-          ))}
-        </select>
-        {activeRoute && activeRoute.id !== "none" && (
-          <p className="control-note">{activeRoute.description}</p>
-        )}
-        {activeRoute && activeRoute.psi_offset !== 0 && (
-          <p className="control-note route-effect">
-            ψ {activeRoute.psi_offset > 0 ? "+" : ""}{activeRoute.psi_offset.toFixed(2)} at generation
-            {activeRoute.noise_mode_override ? " · noise → " + activeRoute.noise_mode_override : ""}
-          </p>
-        )}
+      <div className="scroll" id="controls" role="tabpanel" aria-labelledby={`tab-${tab}`} key={tab}>
+        {tab === "words" && <Words />}
+        {tab === "shape" && <Shape />}
+        {tab === "break" && <Break />}
       </div>
+      <button type="button" className="panic__button" onClick={randomizeAll}>
+        <img src={wolf} alt="" />
+        <span><strong>Hallucinate</strong>Randomizes every setting except your words.</span>
+      </button>
+    </section>
+  );
+}
 
-      {/* ── Templates ── */}
-      {templates.length > 0 && (
-        <div className="control-group">
-          <label className="control-label">
-            Templates
-            <span className="control-hint">Starting points</span>
-          </label>
-          <div className="template-grid">
-            {templates.map((t) => (
-              <button key={t.id} className="template-btn" onClick={() => applyTemplate(t)}
-                title={t.description}>
-                {t.name}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* ── Seed ── */}
-      <div className="control-group">
-        <label className="control-label">
-          Seed
-          <span className="control-hint">Identity</span>
-        </label>
-        <div className="seed-row">
-          <input type="number" className="seed-input" value={params.seed} min={0} max={2147483647}
-            onChange={(e) => setParam("seed", parseInt(e.target.value, 10) || 0)} />
-          <button className="btn-icon" onClick={randomizeSeed} title="Random seed">⟳</button>
-        </div>
-      </div>
-
-      {/* ── Truncation ψ ── */}
-      <div className="control-group">
-        <label className="control-label">
-          Truncation ψ
-          <span className="control-hint">
-            {params.truncation_psi < 0 ? "Opposite" : params.truncation_psi < 0.4 ? "Average" : params.truncation_psi > 1.0 ? "Beyond limit" : params.truncation_psi > 0.85 ? "Extreme" : "Balanced"}
-          </span>
-        </label>
-        <div className="slider-row">
-          <input type="range" aria-label="Truncation" min={-2.5} max={2.5} step={0.01} value={params.truncation_psi}
-            onChange={(e) => setParam("truncation_psi", parseFloat(e.target.value))} />
-          <span className="slider-value">{params.truncation_psi.toFixed(2)}</span>
-        </div>
-        <div className="slider-legend"><span>opposite</span><span>average</span><span>extreme</span></div>
-        <button className="btn-clear-small" onClick={flipPsi}>Flip to the opposite image</button>
-      </div>
-
-      {/* ── Coarse / Fine PSI split ── */}
-      <div className="control-group">
-        <label className="control-label">
-          Split Truncation
-          <span className="control-hint">coarse · fine</span>
-        </label>
-        <div className="split-psi-row">
-          <div className="split-psi-col">
-            <span className="split-label">Coarse (0–3)</span>
-            <div className="slider-row">
-              <input type="range" min={-2.5} max={2.5} step={0.01}
-                value={params.coarse_psi ?? params.truncation_psi}
-                onChange={(e) => setParam("coarse_psi", parseFloat(e.target.value))} />
-              <span className="slider-value">{(params.coarse_psi ?? params.truncation_psi).toFixed(2)}</span>
-            </div>
-          </div>
-          <div className="split-psi-col">
-            <span className="split-label">Fine (8+)</span>
-            <div className="slider-row">
-              <input type="range" min={-2.5} max={2.5} step={0.01}
-                value={params.fine_psi ?? params.truncation_psi}
-                onChange={(e) => setParam("fine_psi", parseFloat(e.target.value))} />
-              <span className="slider-value">{(params.fine_psi ?? params.truncation_psi).toFixed(2)}</span>
-            </div>
-          </div>
-        </div>
-        <button className="btn-clear-small"
-          onClick={() => { setParam("coarse_psi", null); setParam("fine_psi", null); }}>
-          Reset to global ψ
-        </button>
-      </div>
-
-      {/* ── Noise mode ── */}
-      <div className="control-group">
-        <label className="control-label">
-          Noise Mode
-          <span className="control-hint">Surface texture</span>
-        </label>
-        <div className="btn-group">
-          {(["const", "random", "none"] as const).map((mode) => (
-            <button key={mode}
-              className={"btn-toggle" + (params.noise_mode === mode ? " btn-toggle--active" : "")}
-              onClick={() => setParam("noise_mode", mode)}>{mode}</button>
-          ))}
-        </div>
-      </div>
-
-      {/* ── Noise ── */}
-      <div className="control-group">
-        <label className="control-label">
-          Noise
-          <span className="control-hint">Surface growth</span>
-        </label>
-        <div className="slider-row">
-          <input type="range" aria-label="Noise" min={0} max={10} step={0.1} value={params.noise_gain}
-            disabled={params.noise_mode === "none"}
-            onChange={(e) => setParam("noise_gain", parseFloat(e.target.value))} />
-          <span className="slider-value">{params.noise_gain.toFixed(1)}</span>
-        </div>
-        <div className="slider-legend"><span>silent</span><span>flood</span></div>
-      </div>
-
-      {/* ── Contrast (sent as noise_strength, its old name) ── */}
-      <div className="control-group">
-        <label className="control-label">
-          Contrast
-          <span className="control-hint">Finished image</span>
-        </label>
-        <div className="slider-row">
-          <input type="range" aria-label="Contrast" min={0} max={3} step={0.05} value={params.noise_strength}
-            onChange={(e) => setParam("noise_strength", parseFloat(e.target.value))} />
-          <span className="slider-value">{params.noise_strength.toFixed(2)}</span>
-        </div>
-        <div className="slider-legend"><span>gray</span><span>blown out</span></div>
-      </div>
-
-      {/* ── Bend ── */}
-      <div className="control-group">
-        <label className="control-label">
-          Bend
-          <span className={"control-hint " + (params.bend_mode !== "none" ? "hint--active" : "")}>
-            Damage the network
-          </span>
-        </label>
-        <div className="btn-group">
-          {(["none", "invert", "rotate", "mirror"] as const).map((mode) => (
-            <button key={mode}
-              className={"btn-toggle" + (params.bend_mode === mode ? " btn-toggle--active" : "")}
-              onClick={() => setParam("bend_mode", mode)}>{mode === "none" ? "off" : mode}</button>
-          ))}
-        </div>
-        {params.bend_mode !== "none" && (
+function Words() {
+  const {
+    textPrompt, setTextPrompt, clipSteps, setClipSteps, clipLr, setClipLr,
+    styleRoutes, selectedRouteId, selectRoute, templates, applyTemplate,
+  } = useGeneratorStore();
+  const route = styleRoutes.find((r) => r.id === selectedRouteId);
+  return (
+    <>
+      <div className="group">
+        <label className="group__name" htmlFor="prompt">Say something to it</label>
+        <textarea id="prompt" className="prompt" rows={3} value={textPrompt}
+          placeholder="melting wax, neon decay, oil spill" onChange={(e) => setTextPrompt(e.target.value)} />
+        {textPrompt.trim() ? (
           <>
-            <span className="split-label">Where</span>
-            <div className="slider-row">
-              <input type="range" aria-label="Bend where" min={0} max={bendLayers.length - 1} step={1} value={bendIndex}
-                onChange={(e) => setParam("bend_layer", bendLayers[parseInt(e.target.value, 10)])} />
-              <span className="slider-value">{bendLayers[bendIndex]}</span>
-            </div>
-            <div className="slider-legend"><span>layout</span><span>texture</span></div>
-            <span className="split-label">How much</span>
-            <div className="slider-row">
-              <input type="range" aria-label="Bend amount" min={0.02} max={1} step={0.01} value={params.bend_amount}
-                onChange={(e) => setParam("bend_amount", parseFloat(e.target.value))} />
-              <span className="slider-value">{Math.round(params.bend_amount * 100)}%</span>
-            </div>
+            <Slider label="Strength" value={clipLr} min={0.005} max={0.2} step={0.005} show={clipLr.toFixed(3)} onChange={setClipLr} />
+            <Slider label="Steps" value={clipSteps} min={10} max={300} step={10} show={String(clipSteps)} onChange={setClipSteps} />
+            <p className="note">Slower than a normal image. More steps take longer.</p>
+          </>
+        ) : <p className="note">Leave it empty to skip. Colors, materials and textures work best.</p>}
+      </div>
+
+      <div className="group">
+        <h3 className="group__name">Start from a template</h3>
+        <div className="stickers">
+          {templates.map((t) => (
+            <button key={t.id} type="button" className="template-btn" title={t.description} onClick={() => applyTemplate(t)}>{t.name}</button>
+          ))}
+        </div>
+      </div>
+
+      <div className="group">
+        <label className="group__name" htmlFor="route">Style route</label>
+        <select id="route" className="select" value={selectedRouteId} onChange={(e) => selectRoute(e.target.value)}>
+          {styleRoutes.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}
+        </select>
+        {route && route.id !== "none" && <p className="note">{route.description}</p>}
+      </div>
+    </>
+  );
+}
+
+function Shape() {
+  const { params, setParam, flipPsi, layerCount } = useGeneratorStore();
+  const psi = params.truncation_psi;
+  const coarse = range(0, Math.min(4, layerCount));
+  const mixes: [string, number[]][] = [
+    ["Layout", coarse], ["Features", range(4, Math.min(8, layerCount))],
+    ["Texture", range(8, layerCount)], ["All", range(0, layerCount)],
+  ];
+  // No choice means layout: that is what the backend does.
+  const mixing = (params.mix_layers ?? coarse).filter((l) => l < layerCount).join();
+  const weights = range(0, layerCount).map((i) => params.layer_weights?.[i] ?? 1);
+
+  return (
+    <>
+      <div className="group">
+        <h3 className="group__name">How wrong</h3>
+        <Slider label="Truncation ψ" value={psi} min={-2.5} max={2.5} step={0.01} from={0}
+          ends={["opposite", "average", "extreme"]} onChange={(v) => setParam("truncation_psi", v)} />
+        <button type="button" className="pill" onClick={flipPsi}>Flip to the opposite image</button>
+      </div>
+
+      <div className="group">
+        <h3 className="group__name">Wrong in two places</h3>
+        <Slider label="Layout ψ" value={params.coarse_psi ?? psi} min={-2.5} max={2.5} step={0.01} from={0}
+          onChange={(v) => setParam("coarse_psi", v)} />
+        <Slider label="Texture ψ" value={params.fine_psi ?? psi} min={-2.5} max={2.5} step={0.01} from={0}
+          onChange={(v) => setParam("fine_psi", v)} />
+        {(params.coarse_psi !== null || params.fine_psi !== null) && (
+          <button type="button" className="pill" onClick={() => { setParam("coarse_psi", null); setParam("fine_psi", null); }}>
+            Follow the main ψ again
+          </button>
+        )}
+      </div>
+
+      <div className="group">
+        <label className="group__name" htmlFor="mix">Add someone else</label>
+        <div className="mixrow">
+          <input id="mix" className="number" type="number" min={0} placeholder="none" value={params.mix_seed ?? ""}
+            onChange={(e) => setParam("mix_seed", e.target.value === "" ? null : Math.max(0, parseInt(e.target.value, 10) || 0))} />
+          <button type="button" className="pill" onClick={() => setParam("mix_seed", Math.floor(Math.random() * 2 ** 31))}>Random</button>
+          {params.mix_seed !== null && <button type="button" className="pill" onClick={() => setParam("mix_seed", null)}>Remove</button>}
+        </div>
+        {params.mix_seed !== null && (
+          <>
+            <p className="note">What it takes from the second seed:</p>
+            <Pills label="Mix layers" options={mixes.map(([name, l]) => [l.join(), name])} value={mixing}
+              onChange={(v) => setParam("mix_layers", v.split(",").map(Number))} />
           </>
         )}
       </div>
 
-      {/* ── Layer weights ── */}
-      <details className="control-group">
-        <summary className="control-label">
-          Layers
-          <span className={"control-hint " + (params.layer_weights ? "hint--active" : "")}>
-            {params.layer_weights ? "Edited" : "One slider each"}
-          </span>
-        </summary>
-        {weights.map((w, i) => (
-          <div key={i} className="slider-row">
-            <span className="layer-number">{i}</span>
-            <input type="range" aria-label={`Layer ${i}`} min={-2} max={3} step={0.05} value={w}
-              onChange={(e) => setParam("layer_weights",
-                weights.map((old, j) => (j === i ? parseFloat(e.target.value) : old)))} />
-            <span className="slider-value">{w.toFixed(2)}</span>
-          </div>
-        ))}
-        <p className="control-note">0–3 layout, 4–7 features, 8 and up color and texture. 1 is normal.</p>
-        <button className="btn-clear-small" onClick={() => setParam("layer_weights", null)}>Reset layers</button>
-      </details>
-
-      {/* ── Style Mixing ── */}
-      <div className="control-group">
-        <label className="control-label">
-          Mix Seed
-          <span className="control-hint">Structure donor</span>
-        </label>
-        <div className="seed-row">
-          <input type="number" className="seed-input" placeholder="none"
-            value={params.mix_seed ?? ""}
-            onChange={(e) => setParam("mix_seed", e.target.value === "" ? null : parseInt(e.target.value, 10))} />
-          {params.mix_seed !== null && (
-            <button className="btn-icon" onClick={() => setParam("mix_seed", null)}>✕</button>
-          )}
-        </div>
-        {params.mix_seed !== null && (
-          <div className="mix-layer-row">
-            <span className="split-label">Mix layers (0–{layerCount - 1})</span>
-            <div className="layer-range">
-              {mixGroups.map(([name, layers]) => (
-                <button key={name} type="button"
-                  className={"layer-tag" + (layers.join() === mixLayers.join() ? " layer-tag--active" : "")}
-                  onClick={() => setParam("mix_layers", layers)}>{name}</button>
-              ))}
-            </div>
-            <p className="control-note">Layers: {mixLayers.join(", ")}</p>
-          </div>
-        )}
-      </div>
-
-      {/* ── Randomize All ── */}
-      <div className="control-group">
-        <button className="btn-randomize-all" onClick={randomizeAll}>
-          ⚄ Randomize Everything
-        </button>
-      </div>
-
-      {/* ── Generate ── */}
-      <div className="generate-section">
-        <div className="btn-group batch-row" role="group" aria-label="How many images">
-          {[1, 4, 9, 16].map((n) => (
-            <button key={n} disabled={generating}
-              className={"btn-toggle" + (batchSize === n ? " btn-toggle--active" : "")}
-              onClick={() => setBatchSize(n)}>{n === 1 ? "1 image" : `×${n}`}</button>
+      <div className="group">
+        <h3 className="group__name">Layers</h3>
+        <div className="desk">
+          {weights.map((w, i) => (
+            <label key={i} className="fader" title={`Layer ${i}: ${w.toFixed(2)}`}>
+              <span className="fader__slot">
+                <input type="range" aria-label={`Layer ${i}`} min={-2} max={3} step={0.05} value={w} style={{ "--eye": eyeFor(`layer ${i * 3}`) } as CSSProperties}
+                  onChange={(e) => setParam("layer_weights", weights.map((old, j) => (j === i ? parseFloat(e.target.value) : old)))} />
+              </span>
+              <span>{i}</span>
+            </label>
           ))}
         </div>
-        <button
-          className={"btn-generate" + (generating ? " btn-generate--busy" : "") + (isClipMode ? " btn-generate--clip" : "")}
-          disabled={!canGenerate} onClick={generate}>
-          {generating
-            ? (batchSize > 1 ? `Image ${Math.min(batchDone + 1, batchSize)} of ${batchSize}…` : isClipMode ? "CLIP optimizing…" : "Generating…")
-            : (isClipMode ? "Generate (CLIP)" : "Generate")}
-        </button>
-        {generating && batchSize > 1 && (
-          <button className="btn-clear-small" disabled={stopping} onClick={stopBatch}>
-            {stopping ? "Stopping after this image…" : "Stop"}
-          </button>
-        )}
+        <div className="slider__ends"><span>layout</span><span>texture</span></div>
+        {params.layer_weights
+          ? <button type="button" className="pill" onClick={() => setParam("layer_weights", null)}>Reset layers</button>
+          : <p className="note">Up exaggerates a layer, down reverses it.</p>}
       </div>
-    </div>
+    </>
+  );
+}
+
+// The same made-up person, put through each real bend.
+const BENDS: [StyleGANParams["bend_mode"], string, string][] = [
+  ["none", "Off", bendNone], ["invert", "Invert", bendInvert], ["rotate", "Rotate", bendRotate], ["mirror", "Mirror", bendMirror],
+];
+
+function Break() {
+  const { params, setParam, models, selectedModelId } = useGeneratorStore();
+  const resolution = models.find((m) => m.id === selectedModelId)?.resolution ?? 1024;
+  const layers = [8, 16, 32, 64, 128, 256, 512].filter((r) => r < resolution);
+  const where = Math.max(0, layers.indexOf(Math.min(params.bend_layer, layers[layers.length - 1])));
+  const bending = params.bend_mode !== "none";
+
+  return (
+    <>
+      <div className="group">
+        <h3 className="group__name">Hurt it</h3>
+        <div className="bends" role="group" aria-label="Bend">
+          {BENDS.map(([mode, name, picture]) => (
+            <button key={mode} type="button" className="bend" aria-pressed={params.bend_mode === mode}
+              onClick={() => setParam("bend_mode", mode)}><img src={picture} alt="" />{name}</button>
+          ))}
+        </div>
+        {bending ? (
+          <>
+            <Slider label="Where" value={where} min={0} max={layers.length - 1} step={1} show={`${layers[where]}`}
+              ends={["layout", "texture"]} onChange={(v) => setParam("bend_layer", layers[v])} />
+            <Slider label="How much" value={params.bend_amount} min={0.02} max={1} step={0.01}
+              show={`${Math.round(params.bend_amount * 100)}%`} onChange={(v) => setParam("bend_amount", v)} />
+          </>
+        ) : <p className="note">Damages the image halfway through drawing, then lets the network finish it.</p>}
+      </div>
+
+      <div className="group">
+        <h3 className="group__name">Texture</h3>
+        <Pills label="Noise mode" options={[["const", "Steady"], ["random", "Random"], ["none", "None"]]}
+          value={params.noise_mode} onChange={(v) => setParam("noise_mode", v as StyleGANParams["noise_mode"])} />
+        <Slider label="Growth" value={params.noise_gain} min={0} max={10} step={0.1} show={params.noise_gain.toFixed(1)}
+          disabled={params.noise_mode === "none"} ends={["smooth", "crusty"]} onChange={(v) => setParam("noise_gain", v)} />
+      </div>
+
+      <div className="group">
+        <h3 className="group__name">Overcook</h3>
+        <Slider label="Contrast" value={params.noise_strength} min={0} max={3} step={0.05}
+          ends={["gray", "blown out"]} onChange={(v) => setParam("noise_strength", v)} />
+      </div>
+    </>
   );
 }

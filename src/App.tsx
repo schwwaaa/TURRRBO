@@ -1,10 +1,10 @@
 /* src/App.tsx */
 import { useEffect, useCallback } from "react";
 import { invoke } from "@tauri-apps/api/tauri";
+import { Masthead } from "./components/Masthead";
 import { ModelCatalog } from "./components/ModelCatalog";
 import { ParameterControls } from "./components/ParameterControls";
 import { PreviewPanel } from "./components/PreviewPanel";
-import { StatusBar } from "./components/StatusBar";
 import { useGeneratorStore } from "./store/generatorStore";
 import "./styles/app.css";
 
@@ -40,12 +40,7 @@ export default function App() {
 
   // Keyboard shortcuts
   const handleKey = useCallback((e: KeyboardEvent) => {
-    // Ignore if typing in an input
-    if (
-      e.target instanceof HTMLInputElement ||
-      e.target instanceof HTMLSelectElement ||
-      e.target instanceof HTMLTextAreaElement
-    ) return;
+    // Both need Cmd or Ctrl, so they are safe while a slider or the prompt box has focus.
     // Cmd+Enter or Ctrl+Enter to generate
     if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
       e.preventDefault();
@@ -64,28 +59,10 @@ export default function App() {
 
   return (
     <div className="app-shell">
-      <header className="app-header">
-        <span className="app-wordmark">TURRRBO</span>
-        <span className="app-tagline">stylegan instrument</span>
-        <div className="app-shortcuts">
-          <span className="shortcut"><kbd>⌘ Enter</kbd> generate</span>
-          <span className="shortcut"><kbd>⌘ R</kbd> random seed</span>
-        </div>
-      </header>
-
-      <div className="app-body">
-        <aside className="rail rail--left">
-          <ModelCatalog />
-        </aside>
-        <main className="center-panel">
-          <PreviewPanel />
-        </main>
-        <aside className="rail rail--right">
-          <ParameterControls />
-        </aside>
-      </div>
-
-      <StatusBar />
+      <Masthead />
+      <aside className="meat meat--tiger"><ModelCatalog /></aside>
+      <main className="stage"><PreviewPanel /></main>
+      <aside className="meat meat--hair"><ParameterControls /></aside>
     </div>
   );
 }

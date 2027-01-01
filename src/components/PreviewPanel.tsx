@@ -1,122 +1,103 @@
-/* src/components/PreviewPanel.tsx */
+/* src/components/PreviewPanel.tsx — the image, and the trough of earlier ones. */
 import { convertFileSrc, invoke } from "@tauri-apps/api/tauri";
 import { useGeneratorStore, HistoryEntry } from "../store/generatorStore";
+import { Pills, useFace } from "./Art";
+import wolf from "../assets/gui/wolf.jpg";
+
+const NOISE = { const: "steady noise", random: "random noise", none: "no noise" };
 
 export function PreviewPanel() {
   const {
-    lastResult, previewImagePath, history,
-    generating, exportImage, selectedModelId,
+    lastResult, previewImagePath, history, generating, generate, exportImage,
+    selectedModelId, params, setParam, randomizeSeed,
+    batchSize, setBatchSize, stopping, stopBatch,
   } = useGeneratorStore();
 
-  const effective = lastResult?.effective_params;
+  const face = useFace(generating);
+  const used = lastResult?.ok ? lastResult.effective_params : null;
+  const failed = lastResult?.ok === false && !generating;
+
+  const openFolder = async () => {
+    const file = lastResult?.output_image;
+    if (file) await invoke("open_output_folder", { path: file.substring(0, file.lastIndexOf("/")) });
+  };
 
   return (
-    <div className="preview-panel">
+    <>
+      <section className="meat meat--chrome" aria-label="Image">
+        <div className="fill fill--dark">
+          {previewImagePath && !failed && (
+            <img key={previewImagePath} src={convertFileSrc(previewImagePath)} alt="Generated image"
+              className={"preview-image" + (generating ? " preview-image--old" : "")} />
+          )}
+          {!previewImagePath && !generating && !failed && (
+            <div className="card">
+              <img src={wolf} alt="" />
+              <p>{selectedModelId ? "Nothing here yet." : "Download a head first."}</p>
+            </div>
+          )}
+          {!previewImagePath && generating && <div className="card"><img src={face} alt="" className="card__melt" /></div>}
+          {failed && (
+            <div className="card" role="alert">
+              <p>{lastResult?.error ?? "That image didn't work. Try again."}</p>
+            </div>
+          )}
+        </div>
+      </section>
 
-      {/* Main viewport */}
-      <div className="preview-viewport">
-        {generating && (
-          <div className="preview-overlay">
-            <div className="spinner" />
-            <span>Generating…</span>
-          </div>
+      <section className="deck" aria-label="Make images">
+        <div className="deck__set">
+        <div className="seed">
+          <label htmlFor="seed">Seed</label>
+          <input id="seed" type="number" min={0} max={2147483647} value={params.seed}
+            onChange={(e) => setParam("seed", Math.max(0, parseInt(e.target.value, 10) || 0))} />
+          <button type="button" className="pill" onClick={randomizeSeed} title="⌘ R" aria-label="Random seed">Random</button>
+        </div>
+        <Pills label="How many images" options={[[1, "1"], [4, "×4"], [9, "×9"], [16, "×16"]]}
+          value={batchSize} onChange={setBatchSize} disabled={generating} />
+        </div>
+        {generating && batchSize > 1 ? (
+          <button type="button" className="go go--busy" style={{ backgroundImage: `url(${face})` }} disabled={stopping} onClick={stopBatch}>
+            <span>{stopping ? "Stopping" : "Stop"}</span>
+          </button>
+        ) : (
+          <button type="button" className={"go" + (generating ? " go--busy" : "")} title="⌘ Enter"
+            style={{ backgroundImage: `url(${face})` }} disabled={!selectedModelId || generating} onClick={generate}>
+            <span>{generating ? "Slopping" : "Make slop"}</span>
+          </button>
         )}
+      </section>
 
-        {previewImagePath && !generating ? (
-          <img
-            key={previewImagePath}
-            src={convertFileSrc(previewImagePath)}
-            alt="Generated output"
-            className="preview-image"
-          />
-        ) : !generating ? (
-          <div className="preview-empty">
-            <div className="preview-empty__icon">◈</div>
-            <p className="preview-empty__text">{selectedModelId ? "Press ⌘ Enter to generate" : "Download a model to start"}</p>
-          </div>
-        ) : null}
-      </div>
-
-      {/* Effective params bar — shows what the route actually used */}
-      {lastResult?.ok && !generating && effective && (
-        <div className="run-meta-bar">
-          <span className="run-meta__item">
-            <code>{lastResult.run_id.slice(-8)}</code>
-          </span>
-          <span className="run-meta__item">
-            seed <code>{effective.seed}</code>
-          </span>
-          <span className="run-meta__item">
-            ψ <code>{effective.truncation_psi.toFixed(2)}</code>
-          </span>
-          <span className="run-meta__item">
-            noise <code>{effective.noise_mode}</code>
-          </span>
-          <span className="run-meta__item run-meta__timing">
-            {lastResult.timing_ms}ms
-          </span>
-          {lastResult.warnings.map((w, i) => (
-            <span key={i} className="run-meta__item run-meta__item--warn">⚠ {w}</span>
-          ))}
+      <section className="meat meat--tissue" aria-label="Earlier images">
+        <div className="fill">
+        <div className="trough__bar">
+          <p className="trough__facts">
+            {used
+              ? <>Seed {used.seed}, ψ {used.truncation_psi.toFixed(2)}, {NOISE[used.noise_mode]}, {((lastResult?.timing_ms ?? 0) / 1000).toFixed(1)}s</>
+              : "Your images pile up here."}
+            {lastResult?.warnings.map((w) => <strong key={w}> {w}</strong>)}
+          </p>
+          <button type="button" className="pill" disabled={!lastResult?.ok} onClick={openFolder}>Open folder</button>
+          <button type="button" className="pill" disabled={!lastResult?.ok} onClick={exportImage}>Export PNG</button>
         </div>
-      )}
-
-      {/* Error bar */}
-      {lastResult?.ok === false && !generating && (
-        <div className="run-error-bar">✕ {lastResult.error ?? "Generation failed"}</div>
-      )}
-
-      {/* Footer */}
-      <div className="preview-footer">
-        <button
-          className="btn-action"
-          disabled={!lastResult?.ok}
-          onClick={async () => {
-            if (lastResult?.output_image) {
-              const folder = lastResult.output_image.substring(0, lastResult.output_image.lastIndexOf("/"));
-              await invoke("open_output_folder", { path: folder });
-            }
-          }}
-        >
-          Open Folder
-        </button>
-        <button
-          className="btn-action btn-action--primary"
-          disabled={!lastResult?.ok}
-          onClick={exportImage}
-        >
-          Export PNG
-        </button>
-      </div>
-
-      {/* History strip */}
-      {history.length > 0 && (
-        <div className="history-strip">
-          {history.slice(0, 16).map((entry) => (
-            <HistoryThumb key={entry.result.run_id} entry={entry} />
-          ))}
+        <div className="trough"
+          // A plain mouse wheel only scrolls up and down, so turn that sideways.
+          onWheel={(e) => { if (!e.deltaX) e.currentTarget.scrollLeft += e.deltaY; }}>
+          {history.map((entry) => <Shot key={entry.result.run_id} entry={entry} shown={entry.result.preview_image === previewImagePath} />)}
         </div>
-      )}
-    </div>
+        </div>
+      </section>
+    </>
   );
 }
 
-function HistoryThumb({ entry }: { entry: HistoryEntry }) {
+function Shot({ entry, shown }: { entry: HistoryEntry; shown: boolean }) {
   const { restoreHistory } = useGeneratorStore();
-  const preview = entry.result.preview_image;
-
   return (
-    <button
-      className="history-thumb"
-      onClick={() => restoreHistory(entry)}
-      title={`seed ${entry.params.seed} · ψ ${entry.params.truncation_psi.toFixed(2)} · ${entry.route_id}`}
-    >
-      {preview ? (
-        <img src={convertFileSrc(preview)} alt="" className="history-thumb__img" />
-      ) : (
-        <div className="history-thumb__placeholder">◈</div>
-      )}
-      <span className="history-thumb__seed">{entry.params.seed}</span>
+    <button type="button" className="history-thumb" aria-pressed={shown} onClick={() => restoreHistory(entry)}
+      aria-label={`Seed ${entry.params.seed}`}
+      title={`Seed ${entry.params.seed}, ψ ${entry.params.truncation_psi.toFixed(2)}${entry.text_prompt ? `, "${entry.text_prompt}"` : ""}`}>
+      {entry.result.preview_image && <img src={convertFileSrc(entry.result.preview_image)} alt="" />}
     </button>
   );
 }
