@@ -15,7 +15,7 @@ code and CLIP. Needs Node, Rust and Python 3.10, 3.11 or 3.12. Ends with `Setup 
 
 | Command | What it does |
 |---|---|
-| `npm run check` | Tests the backend with a tiny fake model. No download. Ends with `All 30 checks passed.` |
+| `npm run check` | Tests the backend with a tiny fake model. No download. Ends with `All 45 checks passed.` |
 | `npm run tauri:dev` | Opens the app. The first time, click **Download** next to a model. |
 
 ## Release
@@ -25,7 +25,7 @@ npm run tauri:build
 npm run make:dmg
 ```
 
-`tauri:build` packs the Python backend, runs the same 30 checks on the packed file,
+`tauri:build` packs the Python backend, runs the same 45 checks on the packed file,
 and stops if any of them fail. So a broken or fake backend can't end up in the app.
 The models are not in the `.dmg`: each user downloads them inside the app.
 

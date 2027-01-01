@@ -1,8 +1,24 @@
 /* src/store/hallucinate.ts — the dice behind the Hallucinate button.
    Every control in Words, Shape and Break can come up, over its full range. Turning
    all of them up at once only makes mud, so each press rolls the seed, ψ, grain and
-   every single layer, adds one to three other kinds of damage, and resets the rest. Extreme values come up, but less often. */
-import type { StyleGANParams, StyleRoute } from "./generatorStore";
+   every single layer, adds one to three other kinds of damage, and resets the rest.
+   Extreme values come up, but less often. Anything locked stays as it is. */
+import type { BendMode, StyleGANParams, StyleRoute } from "./generatorStore";
+
+/** What can be locked, and the settings each lock protects. */
+const LOCKS = {
+  seed: ["seed", "drift", "mutate", "mutate_seed"],
+  psi: ["truncation_psi"],
+  split: ["coarse_psi", "fine_psi"],
+  mix: ["mix_seed", "mix_layers", "mix_amount"],
+  layers: ["layer_weights"],
+  bend: ["bend_mode", "bend_layer", "bend_amount", "bend2_mode", "bend2_layer", "bend2_amount"],
+  graft: ["graft_model", "graft_layer"],
+  grain: ["noise_mode", "noise_gain"],
+  contrast: ["noise_strength"],
+  route: [],
+} as const satisfies Record<string, readonly (keyof StyleGANParams)[]>;
+export type LockId = keyof typeof LOCKS;
 
 const between = (a: number, b: number) => a + Math.random() * (b - a);
 const pick = <T,>(list: readonly T[]) => list[Math.floor(Math.random() * list.length)];
@@ -36,13 +52,23 @@ function some<T>(list: readonly T[], n: number) {
 }
 
 const DAMAGE = ["mix", "split", "bend", "growth", "contrast", "route"] as const;
+const BENDS: BendMode[] = ["invert", "rotate", "mirror", "stretch", "shift", "smear"];
 
-export function hallucinate(layerCount: number, resolution: number, routes: StyleRoute[]) {
-  const hit = new Set<string>(some(DAMAGE, pick([1, 2, 2, 3])));
+/** `others` are the downloaded heads that could be grafted on. */
+export function hallucinate(layerCount: number, resolution: number, routes: StyleRoute[], others: string[]) {
+  const hit = new Set<string>(some(others.length ? [...DAMAGE, "graft"] : DAMAGE, pick([1, 2, 2, 3])));
+  const bend = () => ({
+    mode: pick(BENDS),
+    layer: pick([8, 16, 32, 64, 128, 256, 512].filter((r) => r < resolution)),
+    amount: snap(chance(0.3) ? 1 : between(0.05, 0.95), 0.01),
+  });
   const params: StyleGANParams = {
     seed: seed(), truncation_psi: psi(), noise_mode: pick(["const", "const", "const", "random", "random", "random", "none"] as const),
     mix_seed: null, mix_layers: null, layer_weights: layerWeights(layerCount), noise_strength: 1,
     coarse_psi: null, fine_psi: null, bend_mode: "none", bend_layer: 32, bend_amount: 0.35, noise_gain: 1,
+    bend2_mode: "none", bend2_layer: 64, bend2_amount: 0.35, mix_amount: 1,
+    mutate: 0, mutate_seed: seed() >> 1, drift: [], graft_model: null, graft_layer: 64,
+    canvas: "square", canvas_fill: "grow",
   };
   let route = "none";
 
@@ -50,7 +76,8 @@ export function hallucinate(layerCount: number, resolution: number, routes: Styl
     params.mix_seed = seed();
     // The same four choices as the buttons: layout, features, texture, all.
     params.mix_layers = pick([
-      range(0, 4), range(0, 4), range(4, 8), range(4, 8), range(8, layerCount), range(8, layerCount), range(0, layerCount)]);
+      range(0, 4), range(0, 4), range(4, 8), range(4, 8), range(8, layerCount), range(8, layerCount), range(0, layerCount), range(0, layerCount)]);
+    if (chance(0.6)) params.mix_amount = snap(between(0.2, 0.9), 0.01);
   }
   if (hit.has("split")) {
     const which = pick(["layout", "texture", "both"]);
@@ -58,9 +85,13 @@ export function hallucinate(layerCount: number, resolution: number, routes: Styl
     if (which !== "layout") params.fine_psi = psi();
   }
   if (hit.has("bend")) {
-    params.bend_mode = pick(["invert", "rotate", "mirror"] as const);
-    params.bend_layer = pick([8, 16, 32, 64, 128, 256, 512].filter((r) => r < resolution));
-    params.bend_amount = snap(chance(0.3) ? 1 : between(0.05, 0.95), 0.01);
+    const [a, b] = [bend(), bend()];
+    Object.assign(params, { bend_mode: a.mode, bend_layer: a.layer, bend_amount: a.amount });
+    if (chance(0.35)) Object.assign(params, { bend2_mode: b.mode, bend2_layer: b.layer, bend2_amount: b.amount });
+  }
+  if (hit.has("graft")) {
+    params.graft_model = pick(others);
+    params.graft_layer = pick([16, 32, 32, 64, 64, 128]);
   }
   if (hit.has("growth")) {
     if (params.noise_mode === "none") params.noise_mode = pick(["const", "random"] as const);
@@ -77,4 +108,14 @@ export function hallucinate(layerCount: number, resolution: number, routes: Styl
     // Only used when there are words. Steps stop at 150, so one press never takes minutes more than it has to.
     clipLr: snap(between(0.015, 0.12), 0.005), clipSteps: snap(between(40, 150), 10),
   };
+}
+
+type Rolled = ReturnType<typeof hallucinate>;
+
+/** Put back everything that is locked. The canvas is never rolled, so it always stays. */
+export function keepLocked(now: { params: StyleGANParams; selectedRouteId: string; locks: LockId[] }, rolled: Rolled): Rolled {
+  const params: StyleGANParams = { ...rolled.params, canvas: now.params.canvas, canvas_fill: now.params.canvas_fill };
+  for (const id of now.locks)
+    for (const key of LOCKS[id]) Object.assign(params, { [key]: now.params[key] });
+  return { ...rolled, params, selectedRouteId: now.locks.includes("route") ? now.selectedRouteId : rolled.selectedRouteId };
 }

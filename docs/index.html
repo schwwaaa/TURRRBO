@@ -119,7 +119,34 @@
 <label class="slider"><span class="slider__name">Where</span><output>128</output>
 <input type="range" min="0" max="5" step="1" value="4" data-stops="8,16,32,64,128,256" data-from="0" style="--eye:url(gui/eye6.png)">
 <span class="slider__ends"><span>layout</span><span>texture</span></span></label>
-<div class="pills" role="group" aria-label="Picture"><button type="button" class="pill" data-row="invert" aria-pressed="true">Invert</button><button type="button" class="pill" data-row="rotate" aria-pressed="false">Rotate</button><button type="button" class="pill" data-row="mirror" aria-pressed="false">Mirror</button></div>
+<div class="pills" role="group" aria-label="Picture"><button type="button" class="pill" data-row="invert" aria-pressed="true">Invert</button><button type="button" class="pill" data-row="rotate" aria-pressed="false">Rotate</button><button type="button" class="pill" data-row="mirror" aria-pressed="false">Mirror</button><button type="button" class="pill" data-row="stretch" aria-pressed="false">Stretch</button><button type="button" class="pill" data-row="shift" aria-pressed="false">Shift</button><button type="button" class="pill" data-row="smear" aria-pressed="false">Smear</button></div>
+</div>
+</div></div>
+</div>
+</section>
+
+<section class="part">
+<div class="trio trio--even">
+<div class="meat meat--hair"><div class="pad">
+<h2>Stop halfway between two</h2>
+<p style="margin-top:10px">Mix in a second seed and choose how much of it you want. The good ones live somewhere in the middle.</p>
+<div data-strip="blend">
+<img class="stage" src="assets/demo/blend-wild-4.webp" alt="" width="512" height="512" loading="lazy">
+<label class="slider"><span class="slider__name">How much of them</span><output>50%</output>
+<input type="range" min="0" max="8" step="1" value="4" data-stops="0%,15%,30%,40%,50%,60%,70%,85%,100%" data-from="0" style="--eye:url(gui/eye3.png)">
+<span class="slider__ends"><span>the first one</span><span>the second one</span></span></label>
+<div class="pills" role="group" aria-label="Picture"><button type="button" class="pill" data-row="wild" aria-pressed="true">Animals</button><button type="button" class="pill" data-row="face" aria-pressed="false">Faces</button><button type="button" class="pill" data-row="cat" aria-pressed="false">Cats</button><button type="button" class="pill" data-row="met" aria-pressed="false">Paintings</button></div>
+</div>
+</div></div>
+<div class="meat meat--hair"><div class="pad">
+<h2>Sew two heads together</h2>
+<p style="margin-top:10px">One head starts the picture and another one finishes it. Related heads repaint each other. Unrelated ones fight.</p>
+<div data-strip="graft">
+<img class="stage" src="assets/demo/graft-face-met-3.webp" alt="" width="512" height="512" loading="lazy">
+<label class="slider"><span class="slider__name">The second head takes over at</span><output>64</output>
+<input type="range" min="0" max="4" step="1" value="3" data-stops="off,16,32,64,128" data-from="0" style="--eye:url(gui/eye6.png)">
+<span class="slider__ends"><span>off</span><span>late</span></span></label>
+<div class="pills" role="group" aria-label="Picture"><button type="button" class="pill" data-row="face-met" aria-pressed="true">Photo, then oil paint</button><button type="button" class="pill" data-row="met-face" aria-pressed="false">Oil paint, then photo</button><button type="button" class="pill" data-row="cat-wild" aria-pressed="false">Cat, then big cats</button><button type="button" class="pill" data-row="face-tissue" aria-pressed="false">Face, then tissue</button><button type="button" class="pill" data-row="wiki-face" aria-pressed="false">Painting, then face</button></div>
 </div>
 </div></div>
 </div>
@@ -136,6 +163,20 @@
 </section>
 
 <section class="part meat meat--tissue"><div class="pad">
+<div class="part__head"><h2>The collage kit</h2><p>One click cuts out the subject and leaves the rest see-through. It happens on your Mac, and it works on almost anything with a face, legs, wheels or a roof.</p></div>
+<div class="cuts"><img src="assets/docs/cut-tiger.webp" alt="Tiger, cut out" loading="lazy"><img src="assets/docs/cut-man.webp" alt="Painted man, cut out" loading="lazy"><img src="assets/docs/cut-car.webp" alt="Two-fronted car, cut out" loading="lazy"><img src="assets/docs/cut-cat.webp" alt="Rotated cat, cut out" loading="lazy"><img src="assets/docs/cut-church.webp" alt="Church, cut out" loading="lazy"><img src="assets/docs/cut-horse.webp" alt="Horse, cut out" loading="lazy"></div>
+<div class="part__head" style="margin-top:34px"><h3 class="wet">Wider than it should be</h3><p>The heads only learned squares. Give them a wide, tall or panoramic canvas and they have to make something up.</p></div>
+<div data-strip="wide">
+<img class="stage stage--wide" src="assets/demo/wide-church-0.webp" alt="" width="1024" height="512" loading="lazy">
+<label class="slider"><span class="slider__name">What fills the space</span><output>Grow</output>
+<input type="range" min="0" max="2" step="1" value="0" data-stops="Grow,Repeat,Pull" data-from="0" style="--eye:url(gui/eye9.png)">
+<span class="slider__ends"><span>Grow</span><span>Repeat</span><span>Pull</span></span></label>
+<div class="pills" role="group" aria-label="Picture"><button type="button" class="pill" data-row="church" aria-pressed="true">Church</button><button type="button" class="pill" data-row="face" aria-pressed="false">Face</button><button type="button" class="pill" data-row="wild" aria-pressed="false">Tiger</button><button type="button" class="pill" data-row="car" aria-pressed="false">Car</button><button type="button" class="pill" data-row="map" aria-pressed="false">Map</button></div>
+</div>
+<img class="pano" src="assets/docs/pano-church.webp" alt="A panorama of one church that turned into four spires" loading="lazy" width="1400" height="467">
+</div></section>
+
+<section class="part meat meat--tiger"><div class="pad">
 <div class="part__head"><h2>Eleven heads</h2><p>Each model was trained on one kind of picture, so each one goes wrong in its own way. Download only the ones you want, inside the app.</p></div>
 <ul class="eleven"><li><img class="blob" src="assets/gui/head-ffhq_1024.jpg" alt="" loading="lazy"><div><h3>Synthetic Portraits</h3><p>70,000 human faces collapsed and remixed into synthetic identities.</p></div></li>
 <li><img class="blob" src="assets/gui/head-metfaces_1024.jpg" alt="" loading="lazy"><div><h3>Museum Wreckage</h3><p>Portrait paintings from the Metropolitan Museum of Art. Brushwork and art-historical drift.</p></div></li>

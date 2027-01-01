@@ -1,7 +1,7 @@
 /* src/components/PreviewPanel.tsx — the image, and the trough of earlier ones. */
 import { convertFileSrc, invoke } from "@tauri-apps/api/tauri";
 import { useGeneratorStore, HistoryEntry } from "../store/generatorStore";
-import { Pills, useFace } from "./Art";
+import { Lock, Pills, useFace } from "./Art";
 import { CMD } from "../App";
 import wolf from "../assets/gui/wolf.jpg";
 
@@ -12,6 +12,7 @@ export function PreviewPanel() {
     lastResult, previewImagePath, history, generating, generate, exportImage,
     selectedModelId, params, setParam, randomizeSeed,
     batchSize, setBatchSize, stopping, stopBatch,
+    cutout, cutting, toggleCutout,
   } = useGeneratorStore();
 
   const face = useFace(generating);
@@ -27,7 +28,10 @@ export function PreviewPanel() {
     <>
       <section className="meat meat--chrome" aria-label="Image">
         <div className="fill fill--dark">
-          {previewImagePath && !failed && (
+          {cutout && !failed && !generating && (
+            <div className="cutout"><img src={convertFileSrc(cutout)} alt="The subject, cut out" /></div>
+          )}
+          {previewImagePath && !failed && !(cutout && !generating) && (
             <img key={previewImagePath} src={convertFileSrc(previewImagePath)} alt="Generated image"
               className={"preview-image" + (generating ? " preview-image--old" : "")} />
           )}
@@ -53,6 +57,7 @@ export function PreviewPanel() {
           <input id="seed" type="number" min={0} max={2147483647} value={params.seed}
             onChange={(e) => setParam("seed", Math.max(0, parseInt(e.target.value, 10) || 0))} />
           <button type="button" className="pill" onClick={randomizeSeed} title={`${CMD} R`} aria-label="Random seed">Random</button>
+          <Lock id="seed" name="the seed" />
         </div>
         <Pills label="How many images" options={[[1, "1"], [4, "×4"], [9, "×9"], [16, "×16"]]}
           value={batchSize} onChange={setBatchSize} disabled={generating} />
@@ -78,6 +83,8 @@ export function PreviewPanel() {
               : "Your images pile up here."}
             {lastResult?.warnings.map((w) => <strong key={w}> {w}</strong>)}
           </p>
+          <button type="button" className="pill" disabled={!lastResult?.ok || cutting || generating} aria-pressed={!!cutout}
+            title="Cut the subject out, with a transparent background" onClick={toggleCutout}>{cutting ? "Cutting" : "Cut out"}</button>
           <button type="button" className="pill" disabled={!lastResult?.ok} onClick={openFolder}>Open folder</button>
           <button type="button" className="pill" disabled={!lastResult?.ok} onClick={exportImage}>Export PNG</button>
         </div>

@@ -2,7 +2,7 @@
 import { create } from "zustand";
 import { invoke } from "@tauri-apps/api/tauri";
 import type { BackendStatus } from "../App";
-import { hallucinate } from "./hallucinate";
+import { hallucinate, keepLocked, LockId } from "./hallucinate";
 
 export interface ModelInfo {
   id: string; name: string; description: string; resolution: number;
@@ -22,6 +22,8 @@ export interface Template {
   params: StyleGANParams; style_route: string; text_prompt: string | null;
 }
 
+export type BendMode = "none" | "invert" | "rotate" | "mirror" | "stretch" | "shift" | "smear";
+
 export interface StyleGANParams {
   seed: number;
   truncation_psi: number;
@@ -32,10 +34,23 @@ export interface StyleGANParams {
   noise_strength: number;
   coarse_psi: number | null;
   fine_psi: number | null;
-  bend_mode: "none" | "invert" | "rotate" | "mirror";
+  bend_mode: BendMode;
   bend_layer: number;
   bend_amount: number;
   noise_gain: number;
+  bend2_mode: BendMode;
+  bend2_layer: number;
+  bend2_amount: number;
+  mix_amount: number;
+  /** How far each image drifts from the seed, and which way. */
+  mutate: number;
+  mutate_seed: number;
+  /** Cousins that were made the parent: [direction, distance], oldest first. */
+  drift: [number, number][];
+  graft_model: string | null;
+  graft_layer: number;
+  canvas: "square" | "wide" | "panorama" | "tall";
+  canvas_fill: "grow" | "repeat" | "pull";
 }
 
 export interface GenerateResult {
@@ -85,6 +100,16 @@ interface GeneratorStore {
   setClipLr: (n: number) => void;
   randomizeSeed: () => void;
   randomizeAll: () => void;
+  // What Hallucinate leaves alone.
+  locks: LockId[];
+  toggleLock: (id: LockId) => void;
+  // Make the cousin on screen the one the next cousins drift away from.
+  adoptCousin: () => void;
+  // The cutout of the image on screen. `cutout` is null while the whole image is shown.
+  cutout: string | null;
+  cutoutError: string | null;
+  cutting: boolean;
+  toggleCutout: () => Promise<void>;
 
   generating: boolean;
   lastResult: GenerateResult | null;
@@ -108,6 +133,9 @@ export const DEFAULT_PARAMS: StyleGANParams = {
   mix_seed: null, mix_layers: null, layer_weights: null,
   noise_strength: 1.0, coarse_psi: null, fine_psi: null,
   bend_mode: "none", bend_layer: 32, bend_amount: 0.35, noise_gain: 1,
+  bend2_mode: "none", bend2_layer: 64, bend2_amount: 0.35,
+  mix_amount: 1, mutate: 0, mutate_seed: 0, drift: [],
+  graft_model: null, graft_layer: 64, canvas: "square", canvas_fill: "grow",
 };
 
 let catalogTimer: ReturnType<typeof setTimeout> | undefined;
@@ -156,7 +184,8 @@ export const useGeneratorStore = create<GeneratorStore>((set, get) => ({
   selectModel: (id) => {
     const model = get().models.find((m) => m.id === id);
     set({ selectedModelId: id,
-          params: { ...get().params, truncation_psi: model?.recommended_psi ?? 0.7 } });
+          params: { ...get().params, truncation_psi: model?.recommended_psi ?? 0.7,
+                    graft_model: get().params.graft_model === id ? null : get().params.graft_model } });
     get().loadLayerCount(id);
   },
 
@@ -192,19 +221,45 @@ export const useGeneratorStore = create<GeneratorStore>((set, get) => ({
 
   params: DEFAULT_PARAMS,
   textPrompt: "", clipSteps: 80, clipLr: 0.05,
-  setParam: (key, value) => set((s) => ({ params: { ...s.params, [key]: value } })),
+  // A new seed starts a new family.
+  setParam: (key, value) => set((s) => ({ params: { ...s.params, ...(key === "seed" ? { drift: [] } : {}), [key]: value } })),
   setTextPrompt: (t) => set({ textPrompt: t }),
   setClipSteps: (n) => set({ clipSteps: n }),
   setClipLr: (n) => set({ clipLr: n }),
 
   randomizeSeed: () =>
-    set((s) => ({ params: { ...s.params, seed: Math.floor(Math.random() * 2 ** 31) } })),
+    set((s) => ({ params: { ...s.params, drift: [], seed: Math.floor(Math.random() * 2 ** 31) } })),
 
   randomizeAll: () => {
     const { layerCount, models, selectedModelId, styleRoutes, textPrompt } = get();
     const resolution = models.find((m) => m.id === selectedModelId)?.resolution ?? 1024;
-    const { clipLr, clipSteps, ...rest } = hallucinate(layerCount, resolution, styleRoutes);
-    set(textPrompt.trim() ? { ...rest, clipLr, clipSteps } : rest);
+    const others = models.filter((m) => m.state === "ready" && m.id !== selectedModelId).map((m) => m.id);
+    const { clipLr, clipSteps, ...rolled } = keepLocked(get(), hallucinate(layerCount, resolution, styleRoutes, others));
+    set(textPrompt.trim() ? { ...rolled, clipLr, clipSteps } : rolled);
+  },
+
+  locks: [],
+  toggleLock: (id) => set((s) => ({ locks: s.locks.includes(id) ? s.locks.filter((l) => l !== id) : [...s.locks, id] })),
+
+  adoptCousin: () => {
+    const p = get().lastResult?.effective_params;
+    if (!p || p.mutate === 0) return;
+    set((s) => ({ params: { ...s.params, seed: p.seed, drift: [...p.drift, [p.mutate_seed, p.mutate]],
+                            mutate_seed: Math.floor(Math.random() * 2 ** 30) } }));
+  },
+
+  cutout: null, cutoutError: null, cutting: false,
+  toggleCutout: async () => {
+    const { lastResult, cutout, cutting } = get();
+    if (!lastResult?.ok || cutting) return;
+    if (cutout) { set({ cutout: null }); return; }
+    set({ cutting: true, cutoutError: null });
+    try {
+      const r = await invoke<{ ok: boolean; path: string | null; error: string | null }>("cut_out", { runId: lastResult.run_id });
+      // Ignore it if another image came up in the meantime.
+      if (get().lastResult?.run_id === lastResult.run_id) set({ cutout: r.path, cutoutError: r.error });
+    } catch (e) { set({ cutoutError: String(e) }); }
+    finally { set({ cutting: false }); }
   },
 
   generating: false, lastResult: null, history: [], previewImagePath: null,
@@ -217,6 +272,7 @@ export const useGeneratorStore = create<GeneratorStore>((set, get) => ({
     textPrompt: entry.text_prompt,
     lastResult: entry.result,
     previewImagePath: entry.result.preview_image,
+    cutout: null, cutoutError: null,
   }),
 
   batchSize: 1, batchDone: 0, stopping: false,
@@ -238,7 +294,10 @@ export const useGeneratorStore = create<GeneratorStore>((set, get) => ({
     set({ generating: true, batchDone: 0, stopping: false });
     try {
       for (let i = 0; i < batchSize && !get().stopping; i++) {
-        const params = { ...start, seed: (start.seed + i) % 2 ** 31 };
+        // With Mutate on, the seed stays and every image drifts a different way.
+        const params = start.mutate > 0
+          ? { ...start, mutate_seed: start.mutate_seed + i }
+          : { ...start, seed: (start.seed + i) % 2 ** 31 };
         const result = await invoke<GenerateResult>("generate_image", {
           request: {
             model_id: selectedModelId, params,
@@ -250,6 +309,10 @@ export const useGeneratorStore = create<GeneratorStore>((set, get) => ({
         });
         if (!result.ok) { set({ lastResult: result }); break; }
         set((s) => ({
+          cutout: null, cutoutError: null,
+          // So the next press makes new cousins instead of the same ones.
+          params: start.mutate > 0 && s.params.mutate_seed === params.mutate_seed
+            ? { ...s.params, mutate_seed: params.mutate_seed + 1 } : s.params,
           lastResult: result, previewImagePath: result.preview_image, batchDone: i + 1,
           history: [{ result, params, model_id: selectedModelId,
                       route_id: selectedRouteId, text_prompt: textPrompt, timestamp: Date.now() },
@@ -264,9 +327,9 @@ export const useGeneratorStore = create<GeneratorStore>((set, get) => ({
   },
 
   exportImage: async () => {
-    const { lastResult } = get();
+    const { lastResult, cutout } = get();
     if (!lastResult?.output_image) return;
-    try { await invoke("export_image", { sourcePath: lastResult.output_image }); }
+    try { await invoke("export_image", { sourcePath: cutout ?? lastResult.output_image }); }
     catch (e) { console.error("Export failed:", e); }
   },
 }));

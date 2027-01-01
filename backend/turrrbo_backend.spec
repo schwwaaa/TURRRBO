@@ -9,7 +9,7 @@ VENDOR = BACKEND / "vendor" / "stylegan2"
 
 # NVIDIA's code reads its own source files while loading a model, so it has to be
 # included as plain .py files, in the same place inference.py looks for it.
-datas = [(str(VENDOR / "LICENSE.txt"), "vendor/stylegan2")]
+datas = [(str(VENDOR / "LICENSE.txt"), "vendor/stylegan2"), (str(BACKEND / "assets" / "u2netp.onnx"), "assets")]
 for name in ("legacy.py",):
     datas.append((str(VENDOR / name), "vendor/stylegan2"))
 for pkg in ("dnnlib", "torch_utils", "training"):
@@ -22,7 +22,7 @@ binaries = []
 hiddenimports = ["requests", "timeit", "ctypes", "html", "glob", "fnmatch", "uuid", "pickle",
                  "PIL.Image", "PIL.PngImagePlugin"]
 hiddenimports += collect_submodules("uvicorn")
-packages = ["torch", "numpy"]
+packages = ["torch", "numpy", "onnxruntime"]
 if importlib.util.find_spec("clip"):
     packages += ["clip", "torchvision", "ftfy", "regex"]
 for p in packages:

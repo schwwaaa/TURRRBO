@@ -10,7 +10,7 @@ const DONE = ["It has nearly all of its features.", "I have removed the seams.",
 export function Masthead() {
   const {
     backendStatus, backendError, models, selectedModelId, generating, batchSize, batchDone,
-    lastResult, previewImagePath, history,
+    lastResult, previewImagePath, history, cutout, cutoutError, cutting,
   } = useGeneratorStore();
 
   const failed = !generating && lastResult?.ok === false;
@@ -25,6 +25,9 @@ export function Masthead() {
   else if (failed) says = ["You're absolutely right, and I apologize!", "That image didn't work. The reason is on the screen."];
   else if (generating) says = ["Absolutely!", `Making ${batchSize > 1 ? `image ${Math.min(batchDone + 1, batchSize)} of ${batchSize}` : "your image"} on ${gpu}. ${WORKING[(history.length + batchDone) % WORKING.length]}`];
   else if (downloading) says = ["Great choice!", `${downloading.name} is downloading.`];
+  else if (cutting) says = ["Certainly!", "I'm cutting out the subject."];
+  else if (cutoutError) says = ["You're absolutely right, and I apologize!", cutoutError];
+  else if (cutout) says = ["Here is your cutout!", "Export PNG saves it with a see-through background."];
   else if (!model) says = ["Great question!", "Pick a head on the left and download it to begin."];
   else if (previewImagePath) says = ["Here is your image!", DONE[history.length % DONE.length]];
   else says = ["Hello!", `${model.name} is ready on ${gpu}. Press Make slop.`];

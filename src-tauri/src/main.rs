@@ -30,6 +30,7 @@ fn main() {
         .manage(state)
         .invoke_handler(tauri::generate_handler![
             commands::generate_image,
+            commands::cut_out,
             commands::list_models,
             commands::list_catalog,
             commands::start_model_download,

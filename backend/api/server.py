@@ -10,7 +10,7 @@ import sys
 import time
 import uuid
 from pathlib import Path
-from typing import List, Optional, Dict, Any
+from typing import List, Optional, Dict, Any, Tuple
 
 # Windows can't print every character (ψ, emoji in a prompt) and would stop with an error.
 for stream in (sys.stdout, sys.stderr):
@@ -23,13 +23,14 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
-from stylegan_engine.inference import BEND_MODES, PSI_LIMIT, StyleGANEngine
+from stylegan_engine.inference import BEND_MODES, CANVASES, FILLS, PSI_LIMIT, StyleGANEngine
 from stylegan_engine.model_registry import ModelRegistry
 from stylegan_engine.model_catalog import CATALOG
 from stylegan_engine.model_download import ModelDownloader
 from stylegan_engine.preset_store import PresetStore
 from stylegan_engine.style_routes import STYLE_ROUTES, apply_route
 from stylegan_engine.templates import TEMPLATES
+from stylegan_engine.cutout import cut_out
 
 app = FastAPI(title="TURRRBO Backend", version="0.2.0")
 
@@ -58,6 +59,7 @@ def refresh_models():
     registry.refresh()
 
 downloaders = make_downloaders(MODELS_DIR)
+finished: Dict[str, Path] = {}    # every image made so far, by run id
 
 # ── Models ────────────────────────────────────────────────────────────────────
 
@@ -76,6 +78,17 @@ class StyleGANParams(BaseModel):
     bend_layer: int                 = Field(32, ge=8, le=512)      # stage to bend, by its size
     bend_amount: float              = Field(0.35, ge=0.0, le=1.0)  # share of channels bent
     noise_gain: float               = Field(1.0, ge=0.0, le=10.0)  # the network's own noise
+    bend2_mode: str                 = Field("none", pattern=f"^({'|'.join(BEND_MODES)})$")
+    bend2_layer: int                = Field(64, ge=8, le=512)
+    bend2_amount: float             = Field(0.35, ge=0.0, le=1.0)
+    mix_amount: float               = Field(1.0, ge=0.0, le=1.0)   # how far toward the mix seed
+    mutate: float                   = Field(0.0, ge=0.0, le=1.0)   # how far to drift from the seed
+    mutate_seed: int                = Field(0, ge=0)               # which way
+    drift: List[Tuple[int, float]]  = []                           # earlier drifts that were kept
+    graft_model: Optional[str]      = None        # another head, which finishes the picture
+    graft_layer: int                = Field(64, ge=8, le=512)      # the size where it takes over
+    canvas: str                     = Field("square", pattern=f"^({'|'.join(CANVASES)})$")
+    canvas_fill: str                = Field("grow", pattern=f"^({'|'.join(FILLS)})$")
 
 class GenerateRequest(BaseModel):
     model_id: str
@@ -206,48 +219,17 @@ async def generate(req: GenerateRequest):
         output_path  = out_dir / f"{run_id}.png"
         preview_path = out_dir / f"{run_id}_preview.png"
 
-        if req.text_prompt and req.text_prompt.strip():
-            # CLIP-guided generation
-            engine.generate_clip_guided(
-                text_prompt    = req.text_prompt.strip(),
-                truncation_psi = req.params.truncation_psi,
-                noise_mode     = req.params.noise_mode,
-                output_path    = str(output_path),
-                preview_path   = str(preview_path),
-                seed           = req.params.seed,
-                steps          = req.clip_steps,
-                lr             = req.clip_lr,
-                mix_seed       = req.params.mix_seed,
-                mix_layers     = req.params.mix_layers,
-                layer_weights  = req.params.layer_weights,
-                noise_strength = req.params.noise_strength,
-                coarse_psi     = req.params.coarse_psi,
-                fine_psi       = req.params.fine_psi,
-                bend_mode      = req.params.bend_mode,
-                bend_layer     = req.params.bend_layer,
-                bend_amount    = req.params.bend_amount,
-                noise_gain     = req.params.noise_gain,
-            )
-            clip_guided = True
+        graft = None
+        if req.params.graft_model and req.params.graft_model != req.model_id:
+            graft = registry.get(req.params.graft_model)
+            if not graft:
+                raise RuntimeError("The head you're grafting isn't downloaded. Pick another one, or choose None.")
+        clip_guided = bool(req.text_prompt and req.text_prompt.strip())
+        if clip_guided:
+            engine.generate_clip_guided(req.text_prompt.strip(), req.params, str(output_path),
+                                        str(preview_path), req.clip_steps, req.clip_lr, graft)
         else:
-            engine.generate(
-                seed           = req.params.seed,
-                truncation_psi = req.params.truncation_psi,
-                noise_mode     = req.params.noise_mode,
-                output_path    = str(output_path),
-                preview_path   = str(preview_path),
-                mix_seed       = req.params.mix_seed,
-                mix_layers     = req.params.mix_layers,
-                layer_weights  = req.params.layer_weights,
-                noise_strength = req.params.noise_strength,
-                coarse_psi     = req.params.coarse_psi,
-                fine_psi       = req.params.fine_psi,
-                bend_mode      = req.params.bend_mode,
-                bend_layer     = req.params.bend_layer,
-                bend_amount    = req.params.bend_amount,
-                noise_gain     = req.params.noise_gain,
-            )
-            clip_guided = False
+            engine.generate(req.params, str(output_path), str(preview_path), graft)
 
     except Exception as exc:
         import traceback
@@ -257,6 +239,7 @@ async def generate(req: GenerateRequest):
                                 error=str(exc))
 
     timing_ms = int((time.perf_counter() - t0) * 1000)
+    finished[run_id] = output_path
 
     if req.session_note:
         (out_dir / f"{run_id}.json").write_text(json.dumps({
@@ -270,6 +253,23 @@ async def generate(req: GenerateRequest):
         model_id=req.model_id, run_id=run_id, timing_ms=timing_ms,
         warnings=warnings, effective_params=req.params.dict(), clip_guided=clip_guided,
     )
+
+class CutoutRequest(BaseModel):
+    run_id: str
+
+@app.post("/cutout")
+def cutout(req: CutoutRequest):
+    """Cut the subject out of an image made since the app was opened."""
+    source = finished.get(req.run_id)
+    if source is None or not source.exists():
+        return {"ok": False, "path": None, "error": "That image's file is gone."}
+    target = source.with_name(f"{source.stem}_cutout.png")
+    try:
+        if not target.exists():
+            cut_out(source, target)
+    except Exception as exc:
+        return {"ok": False, "path": None, "error": str(exc)}
+    return {"ok": True, "path": str(target), "error": None}
 
 @app.get("/style-routes")
 async def list_style_routes():

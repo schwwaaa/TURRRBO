@@ -26,13 +26,23 @@ The frames, eyeballs, buttons and logo were all cut out of images the app's own 
 
 ![The same face with each bend](docs/assets/readme/bends.jpg)
 
-There's also style mixing between two seeds, a slider for each layer, noise that grows like mold, 10 templates, 9 style routes, batches of 16, and a button called Hallucinate that rolls the dice on all of it. They all have pictures in [the docs](https://turrrbo.schwwaaa.net/docs.html).
+**Breed it.** Mix two seeds halfway, or keep one you like and make its cousins.
+
+![One animal turning into another](docs/assets/readme/blend.jpg)
+
+**Sew two heads together.** One model starts the picture and another one finishes it.
+
+![Portraits repainted by another model](docs/assets/readme/graft.jpg)
+
+There's also a slider for each layer, noise that grows like mold, 10 templates, 9 style routes, batches of 16, and a button called Hallucinate that rolls the dice on everything you haven't locked. They all have pictures in [the docs](https://turrrbo.schwwaaa.net/docs.html).
 
 ## It's raw material
 
 ![A torn-paper collage made from eleven TURRRBO images](docs/assets/readme/collage.jpg)
 
-Eleven images from the app, torn and stacked. Everything you make is saved at full size as a PNG.
+Eleven images from the app, torn and stacked. Everything you make is saved at full size as a PNG. One click cuts out the subject, and wide, tall and panoramic canvases make backgrounds.
+
+![Subjects cut out with transparent backgrounds](docs/assets/readme/cuts.jpg)
 
 ## What it needs
 
@@ -54,7 +64,7 @@ npm run check
 npm run tauri:dev
 ```
 
-`setup` ends with `Setup done.`, `check` ends with `All 30 checks passed.`, and `tauri:dev` opens the app.
+`setup` ends with `Setup done.`, `check` ends with `All 45 checks passed.`, and `tauri:dev` opens the app.
 
 | To | Read |
 |---|---|

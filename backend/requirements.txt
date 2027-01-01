@@ -17,6 +17,8 @@ pydantic==2.6.1
 Pillow==10.2.0
 numpy==1.26.4
 requests==2.32.3
+# Cutouts. Newer versions need a newer macOS than TURRRBO does.
+onnxruntime==1.19.2
 certifi
 
 # PyInstaller is installed by scripts/build_sidecar.sh when you build the app.

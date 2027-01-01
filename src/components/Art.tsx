@@ -1,7 +1,9 @@
 /* src/components/Art.tsx
    The small pieces every panel uses. All the pictures in this interface were made
    by TURRRBO's own models, then cut up. */
-import { CSSProperties, useEffect, useState } from "react";
+import { CSSProperties, ReactNode, useEffect, useState } from "react";
+import { useGeneratorStore } from "../store/generatorStore";
+import type { LockId } from "../store/hallucinate";
 
 const eyes = Object.values(
   import.meta.glob("../assets/gui/eye*.png", { eager: true, import: "default" }) as Record<string, string>);
@@ -64,6 +66,31 @@ export function Pills<T extends string | number>({ label, options, value, onChan
         <button key={v} type="button" className="pill" aria-pressed={v === value} disabled={disabled}
           onClick={() => onChange(v)}>{text}</button>
       ))}
+    </div>
+  );
+}
+
+/** A padlock. Hallucinate leaves locked things alone. */
+export function Lock({ id, name }: { id: LockId; name: string }) {
+  const { locks, toggleLock } = useGeneratorStore();
+  const on = locks.includes(id);
+  return (
+    <button type="button" className="lock" aria-pressed={on} aria-label={`Lock ${name}`}
+      title={on ? "Locked. Hallucinate won't touch it." : "Lock it, so Hallucinate leaves it alone"} onClick={() => toggleLock(id)}>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d={on ? "M7.5 11V8a4.5 4.5 0 0 1 9 0v3" : "M7.5 11V7a4.5 4.5 0 0 1 8.7-1.6"} fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" />
+        <rect x="4.5" y="10.5" width="15" height="10.5" rx="3.2" fill="currentColor" />
+      </svg>
+    </button>
+  );
+}
+
+/** A heading with its padlock. */
+export function Heading({ children, lock, name, htmlFor }: { children: ReactNode; lock: LockId; name: string; htmlFor?: string }) {
+  return (
+    <div className="group__head">
+      {htmlFor ? <label className="group__name" htmlFor={htmlFor}>{children}</label> : <h3 className="group__name">{children}</h3>}
+      <Lock id={lock} name={name} />
     </div>
   );
 }

@@ -4,7 +4,7 @@ import { ModelInfo, useGeneratorStore } from "../store/generatorStore";
 
 // Real pictures, made by each model.
 const pictures = import.meta.glob("../assets/gui/channels/*.jpg", { eager: true, import: "default" }) as Record<string, string>;
-const pictureOf = (id: string) => pictures[`../assets/gui/channels/${id}.jpg`];
+export const pictureOf = (id: string) => pictures[`../assets/gui/channels/${id}.jpg`];
 const mb = (bytes: number) => Math.round(bytes / 1_000_000);
 
 export function ModelCatalog() {

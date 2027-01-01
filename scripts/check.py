@@ -253,7 +253,51 @@ def run(binary):
               not np.array_equal(generate(layer_weights=[1, 1, 1, 1, 1, 3, 1, 1, 1, 1]), img))
         check("bending works together with a prompt",
               not np.array_equal(guided, generate(prompt="melting wax face, neon decay", bend_mode="invert")))
-        check("bends and noise leave no trace on the next image", np.array_equal(generate(), img))
+        for mode in ("stretch", "shift", "smear"):
+            bent = generate(bend_mode=mode, bend_layer=16, bend_amount=0.8)
+            check(f"bend: {mode} changes the image", abs(bent - img).mean() > 1)
+        once = generate(bend_mode="invert", bend_layer=8, bend_amount=0.5)
+        check("a second bend adds to the first",
+              not np.array_equal(once, generate(bend_mode="invert", bend_layer=8, bend_amount=0.5,
+                                                bend2_mode="rotate", bend2_layer=32, bend2_amount=0.5)))
+
+        far = lambda **p: abs(generate(**p) - img).mean()
+        near, mid, stranger = (far(mutate=m, mutate_seed=7) for m in (0.1, 0.4, 1))
+        check("mutate drifts further the more you turn it up", 0 < near < mid < stranger, (near, mid, stranger))
+        check("a full mutation is the other seed", np.array_equal(generate(mutate=1, mutate_seed=7), generate(seed=7)))
+        cousin = generate(mutate=0.3, mutate_seed=7)
+        check("a cousin that was made the parent looks the same", np.array_equal(cousin, generate(drift=[[7, 0.3]])))
+        whole = list(range(G.num_ws))
+        check("mix amount goes from none of the second seed to all of it",
+              np.array_equal(img, generate(mix_seed=2, mix_layers=whole, mix_amount=0))
+              and np.array_equal(generate(seed=2), generate(mix_seed=2, mix_layers=whole, mix_amount=1))
+              and not np.array_equal(img, generate(mix_seed=2, mix_layers=whole, mix_amount=0.5)))
+
+        shapes = [generate(canvas=c, canvas_fill=f, noise_mode=n, bend_mode="rotate", bend_layer=16).shape[:2]
+                  for c, f, n in (("wide", "grow", "const"), ("panorama", "repeat", "random"), ("tall", "pull", "none"))]
+        check("wide, panorama and tall images have the right shape", shapes == [(64, 128), (64, 192), (128, 64)], shapes)
+        check("a prompt works on a wide canvas", generate(prompt="neon decay", canvas="wide").shape == (64, 128, 3))
+
+        grafted = generate(graft_model=SECOND, graft_layer=16)
+        check("a graft differs from both heads", not np.array_equal(grafted, img)
+              and not np.array_equal(grafted, generate(model=SECOND)))
+        check("a graft works with a prompt and a wide canvas",
+              generate(prompt="neon decay", graft_model=SECOND, graft_layer=16, canvas="wide").shape == (64, 128, 3))
+        r = post("/generate", {"model_id": FIRST, "params": {"graft_model": "lsun_cars_512"}, "output_dir": str(tmp / "out")})
+        check("grafting a head that isn't downloaded is explained", not r["ok"] and "downloaded" in r["error"], r)
+        check("bends, grafts, canvases and noise leave no trace on the next image", np.array_equal(generate(), img))
+
+        r = post("/generate", {"model_id": FIRST, "params": {"seed": 1}, "output_dir": str(tmp / "out")})
+        disc = np.full((400, 400, 3), 235, np.uint8)
+        yy, xx = np.mgrid[:400, :400]
+        disc[(xx - 230) ** 2 + (yy - 200) ** 2 < 90 ** 2] = (190, 30, 40)
+        Image.fromarray(disc).save(r["output_image"])    # a picture with an obvious subject
+        cut = post("/cutout", {"run_id": r["run_id"]})
+        shape = Image.open(cut["path"]) if cut["ok"] else None
+        check("cutout finds the subject and clears the rest",
+              shape and shape.mode == "RGBA" and 170 < shape.width < 240 and 170 < shape.height < 240
+              and shape.getpixel((shape.width // 2, shape.height // 2))[3] == 255 and shape.getpixel((2, 2))[3] == 0, cut)
+        check("cutting out an unknown image is an error", not post("/cutout", {"run_id": "nope"})["ok"])
 
         routes = get("/style-routes")
         for r in routes:

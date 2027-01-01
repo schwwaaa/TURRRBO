@@ -46,7 +46,7 @@ The packed backend is probably missing a Python package. Add it to `hiddenimport
 npm run sidecar
 ```
 
-That packs the backend and runs the 30 checks on the result.
+That packs the backend and runs the 45 checks on the result.
 
 ## A model you added doesn't show up
 

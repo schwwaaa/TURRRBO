@@ -104,6 +104,12 @@ async fn model_call(req: reqwest::RequestBuilder) -> Result<serde_json::Value, S
     resp.json::<serde_json::Value>().await.map_err(|e| format!("Parse error: {}", e))
 }
 
+/// Cuts the subject out of a finished image. Returns {ok, path, error}.
+#[tauri::command]
+pub async fn cut_out(run_id: String) -> Result<serde_json::Value, String> {
+    model_call(client().post(api("/cutout")).json(&serde_json::json!({ "run_id": run_id }))).await
+}
+
 #[tauri::command]
 pub async fn list_catalog() -> Result<serde_json::Value, String> {
     model_call(client().get(api("/catalog"))).await

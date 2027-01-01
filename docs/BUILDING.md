@@ -18,7 +18,7 @@ Needs Node, Rust and Python 3.10, 3.11 or 3.12. Ends with `Setup done.`
 npm run tauri:build
 ```
 
-This packs the Python backend into one file, runs the 30 checks on that packed file, and then builds the app. If a check fails, it stops, so a broken backend can't end up in a release.
+This packs the Python backend into one file, runs the 45 checks on that packed file, and then builds the app. If a check fails, it stops, so a broken backend can't end up in a release.
 
 **2. Make the installer.**
 
@@ -35,7 +35,7 @@ The models aren't in the `.dmg`. Each user downloads them inside the app.
 
 ## Let GitHub build it, for Mac and Windows
 
-`.github/workflows/build.yml` builds both installers on GitHub's own Mac and Windows machines. It runs the 30 checks on the code and on the packed backend, on each of them. It's free for public repositories.
+`.github/workflows/build.yml` builds both installers on GitHub's own Mac and Windows machines. It runs the 45 checks on the code and on the packed backend, on each of them. It's free for public repositories.
 
 1. On GitHub, open the repository and click **Actions**.
 2. Click **Build installers**, then **Run workflow**.

@@ -31,6 +31,7 @@ There are two ways to run it, and most confusion comes from mixing them up:
 | The models on offer | `backend/stylegan_engine/model_catalog.py` |
 | Downloading, resuming, verifying | `backend/stylegan_engine/model_download.py` |
 | How images are made | `backend/stylegan_engine/inference.py` |
+| Cutouts | `backend/stylegan_engine/cutout.py` |
 | Style routes | `backend/stylegan_engine/style_routes.py` |
 | Templates | `backend/stylegan_engine/templates.py` |
 | Server addresses and limits on settings | `backend/api/server.py` |
@@ -38,6 +39,7 @@ There are two ways to run it, and most confusion comes from mixing them up:
 | Starting and stopping the backend | `src-tauri/src/sidecar.rs` |
 | Window size, app name, permissions | `src-tauri/tauri.conf.json` |
 | All the window's data and actions | `src/store/generatorStore.ts` |
+| What Hallucinate rolls, and the locks | `src/store/hallucinate.ts` |
 | Heads panel | `src/components/ModelCatalog.tsx` |
 | Image, seed, button, trough | `src/components/PreviewPanel.tsx` |
 | Words, Shape and Break | `src/components/ParameterControls.tsx` |
@@ -50,10 +52,11 @@ There are two ways to run it, and most confusion comes from mixing them up:
 
 ## How an image is made
 
-1. **Seed.** The number becomes 512 random values, always the same ones for the same seed.
+1. **Seed.** The number becomes 512 random values, always the same ones for the same seed. Mutate turns them part of the way toward another seed's values. This is `_z`.
 2. **Style.** The mapping network turns those into one set of instructions per layer, called W. ψ scales how far W sits from the average. Split ψ, mixing and the layer sliders change it one layer at a time. This is `_build_w`.
-3. **Drawing.** The synthesis network starts at 4×4 and doubles until the image is full size. Bends and noise growth change the signal while this happens, and are always removed afterwards. This is `_damage`.
-4. **Finish.** Contrast is applied and the PNG is saved. This is `_render`.
+3. **Plan.** The network is a row of blocks: 4×4, 8×8 and so on. `_plan` lists which blocks draw the picture. With a graft, the later ones come from another head.
+4. **Drawing.** `_draw` runs the blocks in order. Bends, noise growth and wide canvases change the network while this happens, and `_altered` always puts it back afterwards.
+5. **Finish.** Contrast is applied and the PNG is saved. This is `_render`.
 
 With a text prompt, step 2 repeats: draw, compare the picture with the words using CLIP, and adjust W. That's `generate_clip_guided`. It changes W instead of the seed's random values, because in W each layer can move on its own.
 
@@ -88,6 +91,8 @@ The website uses the same pictures, from `docs/assets/gui/`. If you change one, 
 
 **A new action.** Add the address in `server.py`, a command in `commands.rs`, and its name to the list in `main.rs`. Then call it with `invoke("your_command")`.
 
+A new setting also needs a place in `hallucinate.ts`: in `LOCKS`, and in the dice if Hallucinate should roll it.
+
 After any of these, run `npm run check`.
 
 ## Things that break if you change them
@@ -96,4 +101,5 @@ After any of these, run `npm run check`.
 - **NumPy has to stay below 2.** StyleGAN2 uses parts that NumPy 2 removed.
 - **Older NVIDIA models need their source code at run time.** Churches, cars, horses and the community models are in an old format that is converted when opened. The packed app has no source files to read, so `load_model` patches around that.
 - **The backend is stopped with SIGTERM, not SIGKILL.** The packed file is a launcher plus the real program. Killing it hard leaves the real one running.
-- **Model files never go in git.** `.gitignore` blocks `.pkl` and partial downloads.
+- **ONNX Runtime is pinned to 1.19.2.** Cutouts use it, and newer versions need a newer macOS than TURRRBO does.
+- **Model files never go in git.** The one exception is `backend/assets/u2netp.onnx`, the 4.6 MB cutout network. It's Apache-licensed and ships inside the app. `.gitignore` blocks `.pkl` and partial downloads.
