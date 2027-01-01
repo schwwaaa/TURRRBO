@@ -1,523 +1,99 @@
-# TURRRBO — Internal Developer Reference
+# TURRRBO developer reference
 
-> Keep this document. Every time something breaks, the answer is in here.
+How the code works and where to change it. Commands are in [RUNBOOK.md](RUNBOOK.md).
 
----
+## How it fits together
 
-## THE GOLDEN RULE
+```
+React window  →  Tauri (Rust)  →  Python server on 127.0.0.1:47474  →  StyleGAN2
+src/             src-tauri/       backend/api/server.py                backend/stylegan_engine/
+```
 
-There are two different environments. They behave differently. Confusing them causes most problems.
+The window never talks to Python directly. It calls a Rust command with `invoke()`, and Rust passes that on over HTTP. The server only listens on the Mac itself.
 
-| | Dev Mode | Bundled App |
+There are two ways to run it, and most confusion comes from mixing them up:
+
+| | Development | The built app |
 |---|---|---|
-| Launch command | `npm run tauri:dev` | Open TURRRBO.app |
-| Python backend | Started by `concurrently` in your terminal | PyInstaller binary baked into the .app |
-| Frontend | Vite hot-reload (instant changes) | Compiled into the bundle |
-| Rust | Recompiles on file save (~30–90s) | Pre-compiled |
-| **When you change Python** | Restart `npm run tauri:dev` | **Must rebuild sidecar + app** |
-| **When you change React/TS** | Auto hot-reloads | Must rebuild app |
-| **When you change Rust** | Auto recompiles | Must rebuild app |
+| Start it | `npm run tauri:dev` | Open TURRRBO.app |
+| Python runs from | `backend/env`, started by the npm script | One packed file inside the app, started by `sidecar.rs` |
+| Models are in | `backend/models/` | `~/Library/Application Support/art.turrrbo.app/models/` |
+| After changing the window | Updates by itself | Rebuild |
+| After changing Rust | Recompiles by itself | Rebuild |
+| After changing Python | Stop and run it again | Rebuild |
 
----
+`src-tauri/tauri.dev.conf.json` turns off the packed backend in development, so you don't have to build it first.
 
-## RUNNING THE PROJECT
+## Where to change things
 
-Setup, testing, development and release commands are in [`RUNBOOK.md`](RUNBOOK.md).
-If a command further down this page disagrees with the runbook, the runbook is right.
-
----
-
-## WHEN THINGS BREAK — FIX GUIDE
-
-### "Missing script: tauri:dev" or "Missing script: tauri:build"
-
-The scripts got lost from `package.json`. Run:
-
-```bash
-cd "/Users/tgm/Downloads/turrrbo"
-
-node -e "
-const fs = require('fs');
-const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
-pkg.scripts['backend'] = 'backend/.venv/bin/python3 backend/api/server.py --port 47474';
-pkg.scripts['tauri:dev'] = 'concurrently -k -n BACKEND,TAURI -c cyan,yellow \"npm run backend\" \"npm run tauri dev\"';
-pkg.scripts['tauri:build'] = 'npm run build && npx tauri build --bundles app';
-pkg.scripts['make:dmg'] = 'APP=\"src-tauri/target/release/bundle/macos/TURRRBO.app\" && DMG=\"src-tauri/target/release/bundle/dmg/TURRRBO_0.1.0.dmg\" && mkdir -p src-tauri/target/release/bundle/dmg && STAGING=\$(mktemp -d) && cp -r \"\$APP\" \"\$STAGING/TURRRBO.app\" && ln -s /Applications \"\$STAGING/Applications\" && hdiutil create -volname TURRRBO -srcfolder \"\$STAGING\" -ov -format UDZO \"\$DMG\" && rm -rf \"\$STAGING\" && echo \"Built: \$DMG\"';
-pkg.devDependencies['concurrently'] = '^8.2.0';
-fs.writeFileSync('package.json', JSON.stringify(pkg, null, 2));
-console.log('done');
-"
-
-npm install
-```
-
----
-
-### Backend not starting / "Starting backend..." forever
-
-**In dev mode:**
-Check the terminal for Python errors. The most common causes:
-
-```bash
-# Is the port already in use?
-kill $(lsof -ti:47474) 2>/dev/null || true
-
-# Then restart
-npm run tauri:dev
-```
-
-**In the bundled app:**
-Run the app from Terminal to see backend logs:
-
-```bash
-/Applications/TURRRBO.app/Contents/MacOS/TURRRBO
-# or for the dev bundle:
-/Users/tgm/Downloads/turrrbo/src-tauri/target/release/bundle/macos/TURRRBO.app/Contents/MacOS/TURRRBO
-```
-
-The logs will show exactly why the backend failed.
-
----
-
-### "No module named X" — any module (numpy, torch, clip, etc.)
-
-This only happens in the **bundled app**. Dev mode uses the real venv and always has all modules.
-
-The module wasn't included by PyInstaller. Fix:
-
-1. Install it in the venv:
-```bash
-backend/.venv/bin/pip install <module-name>
-```
-
-2. Add it to `backend/turrrbo_backend.spec` in the `hiddenimports` list if it's a pure Python module, or use `collect_all("module_name")` if it has compiled extensions.
-
-3. Rebuild the sidecar and app (see Full Rebuild above).
-
-**Special case — numpy:**
-Always pin numpy below 2.0. StyleGAN2 uses the old `numpy.core` API:
-```bash
-backend/.venv/bin/pip install "numpy<2.0"
-```
-
----
-
-### "could not get source code" — Automotive Drift / Haunted Schematics
-
-These are old TF-format checkpoints. The fix is in `inference.py` — a patch to `inspect.getsource`. Verify it's there:
-
-```bash
-grep -n "safe_getsource" backend/stylegan_engine/inference.py
-```
-
-If that returns nothing, the fix is missing. Add it manually to `load_model()` in `inference.py` just before the `import dnnlib` line:
-
-```python
-import inspect as _inspect
-_orig_getsource = _inspect.getsource
-def _safe_getsource(obj, **kwargs):
-    try:
-        return _orig_getsource(obj, **kwargs)
-    except (OSError, TypeError):
-        return ""
-_inspect.getsource = _safe_getsource
-
-import dnnlib
-import legacy
-
-with dnnlib.util.open_url(checkpoint) as f:
-    data = legacy.load_network_pkl(f)
-
-_inspect.getsource = _orig_getsource  # restore
-```
-
-Then rebuild the sidecar and app.
-
----
-
-### Tauri build fails — "path matching X not found"
-
-A file listed in `tauri.conf.json` under `resources` doesn't exist. Tauri refuses to build if any listed resource is missing.
-
-Check what's listed:
-```bash
-python3 -c "
-import json
-cfg = json.load(open('src-tauri/tauri.conf.json'))
-print(json.dumps(cfg['tauri']['bundle']['resources'], indent=2))
-"
-```
-
-Every file listed must exist at that path relative to `src-tauri/`. Either create the missing file or remove it from the list.
-
-The safest approach is to list files explicitly (not globs). Globs crash if the directory is empty.
-
----
-
-### Tauri build fails — icon errors
-
-Icons must exist at the paths listed in `tauri.conf.json`:
-
-```bash
-ls src-tauri/icons/
-```
-
-If missing, regenerate them:
-
-```bash
-mkdir -p src-tauri/icons
-backend/.venv/bin/python3 -c "
-from PIL import Image, ImageDraw
-from pathlib import Path
-
-icons_dir = Path('src-tauri/icons')
-icons_dir.mkdir(parents=True, exist_ok=True)
-
-def make_icon(size):
-    img = Image.new('RGBA', (size, size), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    d.rounded_rectangle([0, 0, size, size], radius=size//5, fill=(13, 13, 13, 255))
-    pad = size // 5
-    thick = max(2, size // 16)
-    accent = (200, 255, 0, 255)
-    d.rectangle([pad, pad, size - pad, pad + thick * 2], fill=accent)
-    mid = size // 2 - thick
-    d.rectangle([mid, pad, mid + thick * 2, size - pad], fill=accent)
-    return img
-
-for s in [16, 32, 64, 128, 256, 512, 1024]:
-    make_icon(s).save(str(icons_dir / f'{s}x{s}.png'))
-
-make_icon(32).save(str(icons_dir / '32x32.png'))
-make_icon(128).save(str(icons_dir / '128x128.png'))
-make_icon(256).save(str(icons_dir / '128x128@2x.png'))
-make_icon(512).save(str(icons_dir / 'icon.png'))
-print('done')
-"
-
-ICONSET="src-tauri/icons/icon.iconset"
-mkdir -p "$ICONSET"
-cp src-tauri/icons/16x16.png    "$ICONSET/icon_16x16.png"
-cp src-tauri/icons/32x32.png    "$ICONSET/icon_16x16@2x.png"
-cp src-tauri/icons/32x32.png    "$ICONSET/icon_32x32.png"
-cp src-tauri/icons/64x64.png    "$ICONSET/icon_32x32@2x.png"
-cp src-tauri/icons/128x128.png  "$ICONSET/icon_128x128.png"
-cp src-tauri/icons/256x256.png  "$ICONSET/icon_128x128@2x.png"
-cp src-tauri/icons/256x256.png  "$ICONSET/icon_256x256.png"
-cp src-tauri/icons/512x512.png  "$ICONSET/icon_256x256@2x.png"
-cp src-tauri/icons/512x512.png  "$ICONSET/icon_512x512.png"
-cp src-tauri/icons/1024x1024.png "$ICONSET/icon_512x512@2x.png"
-iconutil -c icns "$ICONSET" -o src-tauri/icons/icon.icns
-```
-
----
-
-### Rust compile errors
-
-**"no method named shell found"** — wrong Tauri API. Use `tauri::api::process::Command` or `std::process::Command` instead of `app.shell()`.
-
-**"could not compile — E0597 does not live long enough"** — lifetime issue with MutexGuard. Pattern:
-```rust
-// Wrong
-let port = *app.state::<AppState>().sidecar_port.lock().unwrap();
-
-// Right
-let port = {
-    let s = app.state::<AppState>();
-    let x = *s.sidecar_port.lock().unwrap(); x
-};
-```
-
-**"unresolved import"** — check Cargo.toml features. The feature must be listed for the API to be available.
-
----
-
-### Generation fails in dev but works in app (or vice versa)
-
-**Fails in dev, works in app:** Unlikely. Dev uses the real venv. Check if the venv is activated correctly and the backend started.
-
-**Fails in app, works in dev:** Python module missing from PyInstaller bundle. See "No module named X" above.
-
-**Fails in both:** The error is in inference logic. Run the app from Terminal to see the full Python traceback.
-
----
-
-### Spacebar triggers generation when typing
-
-Keyboard shortcuts must exclude `HTMLTextAreaElement`:
-
-```typescript
-if (
-  e.target instanceof HTMLInputElement ||
-  e.target instanceof HTMLSelectElement ||
-  e.target instanceof HTMLTextAreaElement  // ← this line
-) return;
-```
-
-If missing from `App.tsx`, add it.
-
----
-
-### Images not displaying in the UI
-
-The Tauri asset protocol must be enabled in `tauri.conf.json`:
-
-```json
-"protocol": {
-  "asset": true,
-  "assetScope": ["$HOME/**", "/Users/**", "/tmp/**"]
-}
-```
-
-Without this, `convertFileSrc()` in the React frontend produces URLs that Tauri blocks.
-
----
-
-### Port 47474 already in use
-
-A previous backend process is still running. Kill it:
-
-```bash
-kill $(lsof -ti:47474) 2>/dev/null || true
-```
-
-Then restart dev mode.
-
----
-
-## ADDING A NEW MODEL
-
-1. Create a folder: `backend/models/your_model_id/`
-2. Copy the `.pkl` checkpoint into it
-3. Create `model_card.json`:
-
-```json
-{
-  "id": "your_model_id",
-  "name": "Display Name",
-  "description": "What it produces.",
-  "resolution": 512,
-  "category": "face",
-  "provenance": "Source and license.",
-  "checkpoint_file": "your_checkpoint.pkl",
-  "recommended_psi": 0.7,
-  "tags": ["tag1", "tag2"]
-}
-```
-
-4. **Dev mode:** restart `npm run tauri:dev` — model appears automatically
-5. **Bundled app:** rebuild sidecar + app (models are staged into the bundle during build)
-
----
-
-## ADDING A NEW STYLE ROUTE
-
-Edit `backend/stylegan_engine/style_routes.py`. Add an entry to `STYLE_ROUTES`:
-
-```python
-{
-    "id": "your_route_id",
-    "label": "Your Route Name",
-    "description": "What it does artistically.",
-    "psi_offset": 0.2,            # added to user's truncation_psi
-    "noise_mode_override": None,   # or "const" / "random" / "none"
-    "mix_layer_preset": None,      # or [0,1,2,3] etc
-},
-```
-
-No other files need changing. The route appears in the UI dropdown on next restart.
-
----
-
-## ADDING A NEW TEMPLATE
-
-Edit `backend/stylegan_engine/templates.py`. Add an entry to `TEMPLATES`:
-
-```python
-{
-    "id": "tpl_your_id",
-    "name": "Template Name",
-    "description": "What technique this demonstrates.",
-    "model_hint": None,  # or "face", "art" etc to auto-select a model category
-    "params": {
-        "seed": 0,
-        "truncation_psi": 0.7,
-        "noise_mode": "const",
-        "mix_seed": None,
-        "mix_layers": None,
-        "layer_weights": None,
-        "noise_strength": 1.0,
-        "coarse_psi": None,
-        "fine_psi": None,
-    },
-    "style_route": "none",
-    "text_prompt": None,
-},
-```
-
----
-
-## ADDING A NEW TAURI COMMAND
-
-When you need a new UI → backend action:
-
-**1. Add to `backend/api/server.py`:**
-```python
-@app.get("/your-endpoint")
-async def your_endpoint():
-    return {"result": "value"}
-```
-
-**2. Add to `src-tauri/src/commands.rs`:**
-```rust
-#[tauri::command]
-pub async fn your_command() -> Result<serde_json::Value, String> {
-    let resp = client().get(api("/your-endpoint")).send().await
-        .map_err(|e| format!("Request failed: {}", e))?;
-    resp.json::<serde_json::Value>().await
-        .map_err(|e| format!("Parse error: {}", e))
-}
-```
-
-**3. Register in `src-tauri/src/main.rs`:**
-```rust
-.invoke_handler(tauri::generate_handler![
-    // ... existing commands ...
-    commands::your_command,  // ← add here
-])
-```
-
-**4. Call from React:**
-```typescript
-const result = await invoke<YourType>("your_command");
-```
-
----
-
-## INSTALL EVERYTHING FROM SCRATCH
-
-If you ever need to set up the project on a new machine:
-
-```bash
-# Clone repo
-cd "/Users/tgm/Downloads"
-
-# Clone StyleGAN2 vendor
-mkdir -p turrrbo/backend/vendor
-git clone https://github.com/NVlabs/stylegan2-ada-pytorch.git turrrbo/backend/vendor/stylegan2
-
-cd turrrbo
-
-# Python environment
-python3 -m venv backend/.venv
-backend/.venv/bin/pip install torch torchvision
-backend/.venv/bin/pip install "numpy<2.0"
-backend/.venv/bin/pip install fastapi uvicorn pydantic pillow requests pyinstaller
-backend/.venv/bin/pip install git+https://github.com/openai/CLIP.git
-
-# Download model checkpoints
-backend/.venv/bin/python3 scripts/download_models.py
-
-# Node dependencies
-npm install
-
-# Add missing scripts to package.json
-node -e "
-const fs = require('fs');
-const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
-pkg.scripts['backend'] = 'backend/.venv/bin/python3 backend/api/server.py --port 47474';
-pkg.scripts['tauri:dev'] = 'concurrently -k -n BACKEND,TAURI -c cyan,yellow \"npm run backend\" \"npm run tauri dev\"';
-pkg.scripts['tauri:build'] = 'npm run build && npx tauri build --bundles app';
-pkg.scripts['make:dmg'] = 'APP=\"src-tauri/target/release/bundle/macos/TURRRBO.app\" && DMG=\"src-tauri/target/release/bundle/dmg/TURRRBO_0.1.0.dmg\" && mkdir -p src-tauri/target/release/bundle/dmg && STAGING=\$(mktemp -d) && cp -r \"\$APP\" \"\$STAGING/TURRRBO.app\" && ln -s /Applications \"\$STAGING/Applications\" && hdiutil create -volname TURRRBO -srcfolder \"\$STAGING\" -ov -format UDZO \"\$DMG\" && rm -rf \"\$STAGING\" && echo \"Built: \$DMG\"';
-pkg.devDependencies['concurrently'] = '^8.2.0';
-fs.writeFileSync('package.json', JSON.stringify(pkg, null, 2));
-console.log('done');
-"
-npm install
-
-# Run
-npm run tauri:dev
-```
-
----
-
-## FILE MAP — WHERE THINGS LIVE
-
-| What you want to change | File |
+| To change | Go to |
 |---|---|
-| UI layout and components | `src/components/` |
-| Global state / store | `src/store/generatorStore.ts` |
-| Styles | `src/styles/app.css` |
-| Keyboard shortcuts | `src/App.tsx` |
-| Tauri commands (Rust) | `src-tauri/src/commands.rs` |
-| App entry / sidecar launch | `src-tauri/src/main.rs` |
-| Sidecar health polling | `src-tauri/src/sidecar.rs` |
-| Tauri config / bundle settings | `src-tauri/tauri.conf.json` |
-| Rust dependencies | `src-tauri/Cargo.toml` |
-| FastAPI routes | `backend/api/server.py` |
-| StyleGAN inference | `backend/stylegan_engine/inference.py` |
-| Model catalog | `backend/stylegan_engine/model_registry.py` |
+| The models on offer | `backend/stylegan_engine/model_catalog.py` |
+| Downloading, resuming, verifying | `backend/stylegan_engine/model_download.py` |
+| How images are made | `backend/stylegan_engine/inference.py` |
 | Style routes | `backend/stylegan_engine/style_routes.py` |
 | Templates | `backend/stylegan_engine/templates.py` |
-| Preset save/load | `backend/stylegan_engine/preset_store.py` |
-| PyInstaller bundle config | `backend/turrrbo_backend.spec` |
-| Model metadata | `backend/models/<model_id>/model_card.json` |
-| Model download script | `scripts/download_models.py` |
-| Node scripts | `package.json` |
+| Server addresses and limits on settings | `backend/api/server.py` |
+| Rust commands | `src-tauri/src/commands.rs` |
+| Starting and stopping the backend | `src-tauri/src/sidecar.rs` |
+| Window size, app name, permissions | `src-tauri/tauri.conf.json` |
+| All the window's data and actions | `src/store/generatorStore.ts` |
+| Heads panel | `src/components/ModelCatalog.tsx` |
+| Image, seed, button, trough | `src/components/PreviewPanel.tsx` |
+| Words, Shape and Break | `src/components/ParameterControls.tsx` |
+| Logo and what the assistant says | `src/components/Masthead.tsx` |
+| Sliders, pills, eyes and melting faces | `src/components/Art.tsx` |
+| Colors, frames and layout | `src/styles/app.css` |
+| Shortcuts | `src/App.tsx` |
+| Python packages in the built app | `backend/turrrbo_backend.spec` |
+| The tests | `scripts/check.py` |
 
----
+## How an image is made
 
-## QUICK REFERENCE — COMMANDS
+1. **Seed.** The number becomes 512 random values, always the same ones for the same seed.
+2. **Style.** The mapping network turns those into one set of instructions per layer, called W. ψ scales how far W sits from the average. Split ψ, mixing and the layer sliders change it one layer at a time. This is `_build_w`.
+3. **Drawing.** The synthesis network starts at 4×4 and doubles until the image is full size. Bends and noise growth change the signal while this happens, and are always removed afterwards. This is `_damage`.
+4. **Finish.** Contrast is applied and the PNG is saved. This is `_render`.
 
-```bash
-# Run in dev
-npm run tauri:dev
+With a text prompt, step 2 repeats: draw, compare the picture with the words using CLIP, and adjust W. That's `generate_clip_guided`. It changes W instead of the seed's random values, because in W each layer can move on its own.
 
-# Build app only
-npm run tauri:build
+## The look
 
-# Build DMG only (after tauri:build)
-npm run make:dmg
+Everything decorative in `src/assets/gui/` was made by the app's own models and then cut up. Rules that keep it usable:
 
-# Kill backend if port stuck
-kill $(lsof -ti:47474) 2>/dev/null || true
+- Anything you have to read sits on the plain pale background, never on a texture.
+- The assistant's first words are a joke. The rest always says what's really happening.
+- Labels say what a control does. Jokes go in headings.
+- The Mac app draws with WebKit, so avoid new CSS that only works in Chrome.
+- Fonts and pictures have to be files in the app. The security policy blocks anything from the web, and the app works offline.
 
-# Download all models
-backend/.venv/bin/python3 scripts/download_models.py
+The website uses the same pictures, from `docs/assets/gui/`. If you change one, copy it there too.
 
-# Download one model
-backend/.venv/bin/python3 scripts/download_models.py --models ffhq_1024
+## Common changes
 
-# Install a Python package into the venv
-backend/.venv/bin/pip install <package>
+**A style route.** Add an entry to `STYLE_ROUTES`. It appears in the menu after a restart.
 
-# Check if a fix is in a file
-grep -n "search_term" backend/stylegan_engine/inference.py
-
-# Run backend standalone (for debugging)
-backend/.venv/bin/python3 backend/api/server.py --port 47474
-
-# Check backend health
-curl http://127.0.0.1:47474/health
-
-# See what's running on the backend port
-lsof -i:47474
-
-# Run the bundled app from terminal (see backend logs)
-/Applications/TURRRBO.app/Contents/MacOS/TURRRBO
+```python
+{
+    "id": "your_route", "label": "Your Route", "description": "Shown under the menu.",
+    "psi_offset": 0.2,            # added to ψ, up to 1.5
+    "noise_mode_override": None,  # or "const", "random", "none"
+    "mix_layer_preset": None,     # or a list of layers, such as [0, 1, 2, 3]
+},
 ```
 
+**A template.** Add an entry to `TEMPLATES`. Settings you leave out use their defaults.
 
-Add models
+**A new setting.** It has to be added in four places: `StyleGANParams` in `server.py`, the function that uses it in `inference.py`, `StyleGANParams` and `DEFAULT_PARAMS` in `generatorStore.ts`, and a control in `ParameterControls.tsx`. Rust passes settings through untouched.
 
-```
-for model_dir in backend/models/*/; do
-    model_name=$(basename "$model_dir")
-    mkdir -p "src-tauri/resources/models/$model_name"
-    cp "$model_dir"model_card.json "src-tauri/resources/models/$model_name/"
-    for pkl in "$model_dir"*.pkl; do
-        [ -f "$pkl" ] && cp "$pkl" "src-tauri/resources/models/$model_name/"
-    done
-    echo "staged: $model_name"
-done
-```
+**A new action.** Add the address in `server.py`, a command in `commands.rs`, and its name to the list in `main.rs`. Then call it with `invoke("your_command")`.
+
+After any of these, run `npm run check`.
+
+## Things that break if you change them
+
+- **PyTorch is pinned to 2.11.0.** Newer versions removed something text prompts need.
+- **NumPy has to stay below 2.** StyleGAN2 uses parts that NumPy 2 removed.
+- **Older NVIDIA models need their source code at run time.** Churches, cars, horses and the community models are in an old format that is converted when opened. The packed app has no source files to read, so `load_model` patches around that.
+- **The backend is stopped with SIGTERM, not SIGKILL.** The packed file is a launcher plus the real program. Killing it hard leaves the real one running.
+- **Model files never go in git.** `.gitignore` blocks `.pkl` and partial downloads.

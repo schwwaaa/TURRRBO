@@ -1,141 +1,57 @@
-# Build & Launch Troubleshooting
+# Fix a build problem
 
-A catalog of failures we've actually hit, with the fix. Ordered roughly by how
-often they come up. Search by the symptom.
+This page is for building TURRRBO from source. Problems with the app itself are in [the docs](https://turrrbo.schwwaaa.net/docs.html#trouble).
 
----
+Run commands in the regular Mac Terminal, from the TURRRBO folder.
 
-## `torch` not found
-
-**Symptom**
-
-```
-Traceback (most recent call last):
-  File ".../backend/api/server.py", line 19, in <module>
-    import torch
-ModuleNotFoundError: No module named 'torch'
-```
-
-**Cause** — PyTorch is intentionally not in `requirements.txt` (the correct wheel
-is platform-specific), so a fresh venv has no `torch`. Or you're launching with a
-different Python than the venv that has it.
-
-**Fix** — install the right variant into `backend/.venv` and make sure you launch
-with that interpreter:
+## `backend/env` is missing, or a Python package is
 
 ```bash
-# Apple Silicon
-backend/.venv/bin/pip install torch torchvision
-# CUDA 12.1
-backend/.venv/bin/pip install torch torchvision --index-url https://download.pytorch.org/whl/cu121
-# CPU
-backend/.venv/bin/pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+npm run setup
 ```
 
-Launch with `backend/.venv/bin/python3`, not bare `python3`.
+It's safe to run again. If it says `backend/env exists but doesn't work`, the folder was moved or uses the wrong Python. Delete `backend/env` and run it again.
 
----
+## `module 'torch.jit' has no attribute 'load'`
 
-## Sidecar binary not found / Tauri refuses to compile
+PyTorch is too new for text prompts. `backend/requirements.txt` pins version 2.11.0. Run `npm run setup` to get it back.
 
-**Symptom** — `npm run tauri:build` (or `dev`) fails immediately, before any of
-your code compiles, complaining about a missing binary referenced in
-`externalBin`.
+## PyTorch won't install: "no matching distribution"
 
-**Cause** — Tauri validates that every `externalBin` entry physically exists at
-build time. If you haven't run PyInstaller yet, or the binary isn't renamed with
-the correct target triple, the file Tauri expects isn't there.
+You're on an Intel Mac, or on a Python other than 3.10, 3.11 or 3.12.
 
-**Fix (distribution build)** — build the sidecar first, and rename it to include
-the target triple:
+## The app stays on "I'm starting the backend"
 
-```
-src-tauri/binaries/turrrbo-backend-aarch64-apple-darwin      (macOS Apple Silicon)
-src-tauri/binaries/turrrbo-backend-x86_64-pc-windows-msvc.exe (Windows x64)
-```
-
-Tauri resolves the sidecar by taking the base name in `externalBin`
-(`binaries/turrrbo-backend`) and appending the platform triple automatically.
-The file on disk must match.
-
-**Fix (dev only)** — you don't need a sidecar in dev. Remove the `externalBin`
-key from `src-tauri/tauri.conf.json` and run the Python backend manually (or via
-`npm run tauri:dev`, which launches it with `concurrently`). Re-add `externalBin`
-only when packaging.
-
----
-
-## New model missing from the built app
-
-**Symptom** — a model shows up in `npm run tauri:dev` but is absent from the
-packaged `.app` / `.msi` / `.exe`.
-
-**Cause** — the `.pkl` was never staged into `src-tauri/resources/models/`.
-Tauri only bundles what's under `resources/`, not what's in `backend/models/`.
-
-**Fix**
+In development, look for an error in the Terminal lines that start with `[BACKEND]`. If it says the address is already in use, an old copy is still running. This stops whatever is using port 47474:
 
 ```bash
-npm run stage:models
-npm run tauri:build
+kill $(lsof -ti:47474)
 ```
 
-Always stage before building after adding or changing a model.
+With the built app, start it from Terminal to see its messages:
 
----
+```bash
+/Applications/TURRRBO.app/Contents/MacOS/TURRRBO
+```
 
-## PyInstaller fails / sidecar crashes on launch
+## `resource path binaries/turrrbo-backend-... doesn't exist`
 
-**Symptom** — PyInstaller errors during the freeze, or the bundled binary exits
-immediately at runtime.
+The packed backend is missing. `npm run tauri:build` makes it, so use that instead of `npx tauri build`.
 
-**Cause** — Python 3.14 has known incompatibilities with PyInstaller.
+## It works in development but not in the built app
 
-**Fix** — use **Python 3.10–3.13** for the venv used to build the sidecar. The
-venv's Python version is what matters, not the system Python. Recreate the venv
-on a supported version and reinstall deps if needed.
+The packed backend is probably missing a Python package. Add it to `hiddenimports` in `backend/turrrbo_backend.spec`, then:
 
----
+```bash
+npm run sidecar
+```
 
-## Model fails to resolve / not appearing in the catalog
+That packs the backend and runs the 30 checks on the result.
 
-**Symptom** — a model folder exists but the model doesn't register, or selecting
-it errors.
+## A model you added doesn't show up
 
-**Causes & fixes**
+Check that `model_card.json` has all nine fields, and that `id` matches the folder name. Then restart. See [ADDING_MODELS.md](ADDING_MODELS.md).
 
-- `id` in `model_card.json` doesn't match the folder name → make them identical.
-- `checkpoint_file` is a path instead of a bare filename → it must be just the
-  filename, relative to the model's own folder.
-- `resolution` doesn't match the actual checkpoint → inference errors on first
-  generate; correct the card to the checkpoint's native resolution.
-- Backend wasn't restarted → the registry only scans on startup.
+## A model's download is broken
 
----
-
-## Cross-platform path / launch breakage (macOS ↔ Windows)
-
-**Symptom** — the `backend` npm script or backend launch fails after moving the
-checkout between a Mac and a Windows machine.
-
-**Causes & fixes**
-
-- Venv interpreter path differs per OS. The `backend` script in `package.json`
-  must use `backend/.venv/bin/python3` on macOS and
-  `backend\.venv\Scripts\python` on Windows. Update it for the current platform.
-- The sidecar binary needs a `.exe` extension on Windows; the rename step in the
-  build differs accordingly (handled in `sidecar.rs` / the build commands).
-- Use `node scripts/stage_models.js` (via `npm run stage:models`) rather than any
-  bash loop — the Node script is the cross-platform staging path.
-
----
-
-## Quick triage checklist
-
-1. Does `backend/.venv` have `torch`? (`backend/.venv/bin/python -c "import torch"`)
-2. Is the venv Python 3.10–3.13?
-3. Did you `npm run stage:models` before `tauri:build`?
-4. For a distribution build, does the sidecar binary exist with the correct
-   target-triple suffix?
-5. For each model: `id` == folder name, `checkpoint_file` is a bare filename,
-   `resolution` matches the checkpoint.
+Delete its folder in `backend/models/` and download it again in the app.

@@ -1,1378 +1,192 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>TURRRBO — a stylegan instrument</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-        <link href="assets/favicon-32x32.png" rel="icon" sizes="32x32" type="image/png" />
-    <link href="assets/favicon-32x32.png" rel="icon" sizes="16x16" type="image/png" />
-    <link href="assets/favicon-32x32.png" rel="apple-touch-icon" sizes="180x180" />
-    <link href="https://fonts.googleapis.com/css2?family=Permanent+Marker&family=Caveat:wght@500;700&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
-    <style>
-        /* ══════════════════════════════════════════════════════════
-   RESET + TOKENS
-   Neon lime leads (the app's own accent), hot pink is the
-   highlight layer — E-Girl checkerboard, stickers, marker
-   scrawl, chains, on top of the app's dark/lime base.
-   ══════════════════════════════════════════════════════════ */
-        
-        *,
-        *::before,
-        *::after {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-        }
-        
-         :root {
-            --black: #0a0a0a;
-            --surface: #150f14;
-            --raised: #1c141b;
-            --border: #2b1f28;
-            --primary: #f5eef2;
-            --secondary: #b79cb0;
-            --muted: #6b5865;
-            --lime: #c8ff00;
-            /* dominant — the app's own accent */
-            --cyan: #00ffc8;
-            /* secondary support */
-            --danger: #ff4444;
-            --pink: #ff2f92;
-            /* highlight only */
-            --pink-soft: #ffb6d9;
-            /* highlight only */
-            --font-scrawl: 'Permanent Marker', cursive;
-            --font-hand: 'Caveat', cursive;
-            --font-mono: 'Space Mono', monospace;
-            --content-max: 920px;
-            --radius: 4px;
-        }
-        
-        html {
-            scroll-behavior: smooth;
-        }
-        
-        body {
-            background: var(--black);
-            color: var(--primary);
-            font-family: var(--font-mono);
-            font-size: 15px;
-            line-height: 1.7;
-            -webkit-font-smoothing: antialiased;
-            overflow-x: hidden;
-        }
-        
-        a {
-            color: inherit;
-        }
-        
-        img {
-            max-width: 100%;
-            display: block;
-        }
-        
-        .container {
-            max-width: var(--content-max);
-            margin: 0 auto;
-            padding: 0 32px;
-        }
-        
-        code {
-            font-family: var(--font-mono);
-            background: var(--raised);
-            border: 1px solid var(--border);
-            padding: 1px 6px;
-            border-radius: 3px;
-            font-size: 0.9em;
-            color: var(--cyan);
-        }
-        /* ══════════════════════════════════════════════════════════
-   CHECKERBOARD — recurring motif, lime/black instead of a
-   plain hairline between sections.
-   ══════════════════════════════════════════════════════════ */
-        
-        .checker-divider {
-            height: 13px;
-            background-image: repeating-conic-gradient(var(--black) 0% 25%, var(--lime) 0% 50%);
-            background-size: 13px 13px;
-            border-top: 1px solid var(--border);
-            border-bottom: 1px solid var(--border);
-            opacity: 0.8;
-        }
-        /* ══════════════════════════════════════════════════════════
-   TICKER — washi-tape sticker crawl. Signature element.
-   Lime frame, lime text, pink only as separator dots.
-   ══════════════════════════════════════════════════════════ */
-        
-        .ticker-bar {
-            position: sticky;
-            top: 0;
-            z-index: 200;
-            background: var(--surface);
-            border-bottom: 2px solid var(--lime);
-            overflow: hidden;
-            white-space: nowrap;
-            padding: 8px 0;
-        }
-        
-        .ticker-track {
-            display: inline-block;
-            white-space: nowrap;
-            animation: ticker 38s linear infinite;
-            font-family: var(--font-hand);
-            font-weight: 700;
-            font-size: 16px;
-            color: var(--lime);
-        }
-        
-        .ticker-track span {
-            padding: 0 20px;
-        }
-        
-        .ticker-track span.sep {
-            color: var(--pink);
-            padding: 0 6px;
-        }
-        
-        @keyframes ticker {
-            0% {
-                transform: translateX(0);
-            }
-            100% {
-                transform: translateX(-50%);
-            }
-        }
-        
-        @media (prefers-reduced-motion: reduce) {
-            .ticker-track {
-                animation: none;
-            }
-        }
-        /* ══════════════════════════════════════════════════════════
-   HERO
-   ══════════════════════════════════════════════════════════ */
-        
-        .hero {
-            padding: 90px 0 56px;
-            text-align: center;
-            position: relative;
-            background: radial-gradient(ellipse 60% 40% at 50% 0%, rgba(200, 255, 0, 0.09), transparent 70%), radial-gradient(ellipse 30% 20% at 80% 10%, rgba(255, 47, 146, 0.08), transparent 70%), var(--black);
-        }
-        
-        .status-pill {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            font-family: var(--font-hand);
-            font-size: 16px;
-            font-weight: 700;
-            color: var(--black);
-            background: white;
-            border: 2px solid var(--black);
-            padding: 5px 16px 6px;
-            border-radius: 999px;
-            margin-bottom: 30px;
-            transform: rotate(-2deg);
-        }
-        
-        .hero h1 {
-            font-family: var(--font-scrawl);
-            font-weight: 400;
-            font-size: clamp(50px, 11vw, 104px);
-            letter-spacing: 0.01em;
-            color: var(--lime);
-            text-shadow: 4px 4px 0 black, 7px 7px 0 #ff2f92;
-            line-height: 1;
-            transform: rotate(-1deg);
-        }
-        
-        .hero-sub {
-            font-family: var(--font-mono);
-            font-size: 11px;
-            letter-spacing: 0.3em;
-            text-transform: uppercase;
-            color: var(--muted);
-            margin-top: 20px;
-        }
-        
-        .hero-tagline {
-            max-width: 560px;
-            margin: 26px auto 0;
-            font-size: 16px;
-            color: var(--secondary);
-            line-height: 1.75;
-        }
-        
-        .hero-tagline strong {
-            color: var(--primary);
-            font-weight: 400;
-            border-bottom: 2px solid var(--lime);
-        }
-        
-        .hero-cta {
-            margin-top: 38px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 14px;
-        }
-        
-        .btn-primary {
-            position: relative;
-            display: inline-flex;
-            align-items: center;
-            gap: 10px;
-            font-family: var(--font-mono);
-            font-weight: 700;
-            font-size: 14px;
-            letter-spacing: 0.02em;
-            color: var(--black);
-            background: var(--lime);
-            border: 2px solid var(--black);
-            padding: 15px 30px;
-            border-radius: var(--radius);
-            text-decoration: none;
-            box-shadow: 4px 4px 0 var(--pink);
-            transition: transform 0.12s ease, box-shadow 0.12s ease;
-        }
-        
-        .btn-primary:hover {
-            transform: translate(-2px, -2px);
-            box-shadow: 6px 6px 0 var(--pink);
-        }
-        
-        .btn-primary .burst {
-            position: absolute;
-            top: -16px;
-            right: -22px;
-            background: var(--pink);
-            color: #fff;
-            font-family: var(--font-hand);
-            font-weight: 700;
-            font-size: 14px;
-            padding: 3px 10px;
-            border-radius: 999px;
-            border: 2px solid var(--black);
-            transform: rotate(10deg);
-        }
-        
-        .btn-secondary {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            font-family: var(--font-mono);
-            font-weight: 700;
-            font-size: 13px;
-            letter-spacing: 0.02em;
-            color: var(--pink-soft);
-            background: transparent;
-            border: 2px dashed var(--pink-soft);
-            padding: 11px 26px;
-            border-radius: var(--radius);
-            text-decoration: none;
-            transition: all 0.15s ease;
-        }
-        
-        .btn-secondary:hover {
-            color: var(--black);
-            background: var(--pink-soft);
-            border-style: solid;
-        }
-        
-        .hero-meta {
-            font-size: 11px;
-            color: var(--muted);
-            letter-spacing: 0.03em;
-        }
-        
-        .docs-link {
-            font-family: var(--font-hand);
-            font-weight: 700;
-            font-size: 16px;
-            color: var(--pink-soft);
-            text-decoration: none;
-            border-bottom: 2px dotted var(--pink-soft);
-            padding-bottom: 1px;
-            transition: color 0.15s ease, border-color 0.15s ease;
-        }
-        
-        .docs-link:hover {
-            color: var(--lime);
-            border-color: var(--lime);
-        }
-        
-        .hero-shot-wrap {
-            margin: 60px auto 0;
-            max-width: 940px;
-            position: relative;
-            padding: 0 20px;
-        }
-        
-        .hero-shot {
-            position: relative;
-            border: 3px solid var(--black);
-            outline: 1px solid var(--border);
-            border-radius: 2px;
-            overflow: hidden;
-            box-shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.9), 0 0 0 6px var(--surface);
-            transform: rotate(0.6deg);
-        }
-        /* carousel */
-        
-        .carousel-track {
-            position: relative;
-            width: 100%;
-            aspect-ratio: 1.49 / 1;
-            background: var(--black);
-        }
-        
-        .carousel-slide {
-            position: absolute;
-            inset: 0;
-            opacity: 0;
-            transition: opacity 0.7s ease;
-            pointer-events: none;
-        }
-        
-        .carousel-slide.is-active {
-            opacity: 1;
-            pointer-events: auto;
-        }
-        
-        .carousel-slide img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            display: block;
-        }
-        
-        .carousel-caption {
-            position: absolute;
-            left: 14px;
-            bottom: 14px;
-            font-family: var(--font-mono);
-            font-size: 11px;
-            letter-spacing: 0.04em;
-            color: #fff;
-            background: rgba(10, 10, 10, 0.55);
-            border: 1px solid rgba(255, 255, 255, 0.15);
-            padding: 4px 10px;
-            border-radius: 999px;
-            backdrop-filter: blur(2px);
-        }
-        
-        .carousel-dots {
-            position: absolute;
-            right: 14px;
-            bottom: 14px;
-            z-index: 4;
-            display: flex;
-            gap: 6px;
-        }
-        
-        .carousel-dot {
-            width: 9px;
-            height: 9px;
-            border-radius: 50%;
-            border: 2px solid var(--black);
-            background: rgba(255, 255, 255, 0.5);
-            padding: 0;
-            cursor: pointer;
-            transition: background 0.2s ease, transform 0.2s ease;
-        }
-        
-        .carousel-dot:hover {
-            transform: scale(1.15);
-        }
-        
-        .carousel-dot.is-active {
-            background: var(--lime);
-        }
-        /* washi tape corners */
-        
-        .tape {
-            position: absolute;
-            width: 90px;
-            height: 30px;
-            background: repeating-linear-gradient(45deg, var(--pink-soft) 0 6px, #fff0f7 6px 12px);
-            opacity: 0.92;
-            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
-            border: 1px solid rgba(0, 0, 0, 0.15);
-            z-index: 3;
-        }
-        
-        .tape.tl {
-            top: -14px;
-            left: 24px;
-            transform: rotate(-8deg);
-        }
-        
-        .tape.tr {
-            top: -14px;
-            right: 24px;
-            transform: rotate(7deg);
-        }
-        /* ══════════════════════════════════════════════════════════
-   SECTION SCAFFOLDING — every <section class="module"> is
-   self-contained. Delete the whole block to remove it.
-   ══════════════════════════════════════════════════════════ */
-        
-        .module {
-            padding: 76px 0;
-        }
-        
-        .module.alt {
-            background: var(--surface);
-        }
-        
-        .eyebrow {
-            font-family: var(--font-hand);
-            font-weight: 700;
-            font-size: 18px;
-            color: var(--lime);
-            margin-bottom: 10px;
-        }
-        
-        .module h2 {
-            font-family: var(--font-scrawl);
-            font-weight: 400;
-            font-size: clamp(24px, 3.6vw, 34px);
-            color: var(--primary);
-            max-width: 640px;
-            line-height: 1.25;
-        }
-        
-        .module .lede {
-            margin-top: 16px;
-            max-width: 640px;
-            color: var(--secondary);
-            font-size: 15px;
-            line-height: 1.8;
-        }
-        /* ── positioning statement ── */
-        
-        .statement {
-            max-width: 680px;
-        }
-        
-        .statement p {
-            color: var(--secondary);
-            font-size: 16px;
-            line-height: 1.85;
-            margin-top: 18px;
-        }
-        
-        .statement p.emphasis {
-            color: var(--primary);
-            font-family: var(--font-scrawl);
-            font-weight: 400;
-            font-size: 24px;
-            line-height: 1.5;
-            margin-top: 26px;
-            border-left: 3px solid var(--pink);
-            padding-left: 16px;
-        }
-        /* ── model / card grid ── */
-        
-        .grid-5 {
-            margin-top: 42px;
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-            gap: 18px;
-        }
-        
-        .card {
-            background: var(--black);
-            border: 2px solid var(--border);
-            border-radius: var(--radius);
-            padding: 24px;
-            position: relative;
-            transition: border-color 0.15s ease, transform 0.15s ease;
-        }
-        
-        .card:nth-child(3n+1) {
-            border-top: 4px solid var(--lime);
-        }
-        
-        .card:nth-child(3n+2) {
-            border-top: 4px solid var(--cyan);
-        }
-        
-        .card:nth-child(3n) {
-            border-top: 4px solid var(--pink);
-        }
-        
-        .card:hover {
-            transform: translateY(-3px);
-            border-color: var(--lime);
-        }
-        
-        .card .card-num {
-            font-family: var(--font-hand);
-            font-size: 15px;
-            color: var(--muted);
-        }
-        
-        .card h3 {
-            font-family: var(--font-scrawl);
-            font-weight: 400;
-            font-size: 19px;
-            color: var(--primary);
-            margin: 8px 0 8px;
-        }
-        
-        .card p {
-            font-size: 13px;
-            color: var(--secondary);
-            line-height: 1.7;
-        }
-        /* ── controls list ── */
-        
-        .control-list {
-            margin-top: 36px;
-            display: flex;
-            flex-direction: column;
-        }
-        
-        .control-row {
-            display: grid;
-            grid-template-columns: 180px 1fr;
-            gap: 24px;
-            padding: 19px 0;
-            border-top: 2px dotted var(--border);
-        }
-        
-        .control-row:last-child {
-            border-bottom: 2px dotted var(--border);
-        }
-        
-        .control-name {
-            font-family: var(--font-hand);
-            font-weight: 700;
-            color: var(--cyan);
-            font-size: 18px;
-        }
-        
-        .control-desc {
-            color: var(--secondary);
-            font-size: 14px;
-        }
-        /* ── sticker chips (style routes / templates) ── */
-        
-        .chip-grid {
-            margin-top: 34px;
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-            gap: 12px;
-        }
-        
-        .chip {
-            border: 2px solid var(--black);
-            border-radius: 999px;
-            padding: 11px 18px;
-            font-size: 13px;
-            font-weight: 700;
-            color: var(--black);
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.5);
-        }
-        
-        .chip:nth-child(4n+1) {
-            background: var(--lime);
-        }
-        
-        .chip:nth-child(4n+2) {
-            background: var(--cyan);
-        }
-        
-        .chip:nth-child(4n+3) {
-            background: var(--lime);
-        }
-        
-        .chip:nth-child(4n+4) {
-            background: var(--pink-soft);
-        }
-        
-        .chip:nth-child(odd) {
-            transform: rotate(-1deg);
-        }
-        
-        .chip:nth-child(even) {
-            transform: rotate(1deg);
-        }
-        /* ── callouts ── */
-        
-        .callout {
-            margin-top: 38px;
-            border: 2px solid var(--border);
-            border-left: 5px solid var(--cyan);
-            background: var(--raised);
-            border-radius: var(--radius);
-            padding: 22px 26px;
-        }
-        
-        .callout.danger {
-            border-left-color: var(--danger);
-        }
-        
-        .callout .callout-label {
-            font-family: var(--font-hand);
-            font-weight: 700;
-            font-size: 17px;
-            color: var(--cyan);
-            margin-bottom: 8px;
-        }
-        
-        .callout.danger .callout-label {
-            color: var(--danger);
-        }
-        
-        .callout p {
-            color: var(--secondary);
-            font-size: 14px;
-            line-height: 1.8;
-        }
-        
-        .callout p+p {
-            margin-top: 10px;
-        }
-        /* ── two-column for/not-for ── */
-        
-        .split-2 {
-            margin-top: 42px;
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 18px;
-        }
-        
-        .split-col {
-            background: var(--black);
-            border: 2px solid var(--border);
-            border-radius: var(--radius);
-            padding: 28px;
-        }
-        
-        .split-col.yes {
-            border-top: 4px solid var(--lime);
-        }
-        
-        .split-col.no {
-            border-top: 4px solid var(--danger);
-        }
-        
-        .split-col h4 {
-            font-family: var(--font-scrawl);
-            font-weight: 400;
-            font-size: 18px;
-            margin-bottom: 16px;
-        }
-        
-        .split-col.yes h4 {
-            color: var(--lime);
-        }
-        
-        .split-col.no h4 {
-            color: var(--danger);
-        }
-        
-        .split-col ul {
-            list-style: none;
-        }
-        
-        .split-col li {
-            font-size: 13.5px;
-            color: var(--secondary);
-            padding: 9px 0;
-            border-top: 1px dotted var(--border);
-        }
-        
-        .split-col li:first-of-type {
-            border-top: none;
-        }
-        /* ── requirements table ── */
-        
-        .req-list {
-            margin-top: 36px;
-            background: repeating-linear-gradient(0deg, transparent 0 39px, rgba(200, 255, 0, 0.05) 39px 40px), repeating-linear-gradient(90deg, transparent 0 39px, rgba(200, 255, 0, 0.05) 39px 40px);
-            padding: 4px 0;
-        }
-        
-        .req-row {
-            display: grid;
-            grid-template-columns: 200px 1fr;
-            gap: 24px;
-            padding: 13px 20px;
-            font-size: 14px;
-        }
-        
-        .req-key {
-            color: var(--cyan);
-            font-family: var(--font-hand);
-            font-size: 16px;
-            font-weight: 700;
-        }
-        
-        .req-val {
-            color: var(--primary);
-        }
-        /* ── placeholder / fill-in modules ── */
-        
-        .module-placeholder {
-            background: repeating-linear-gradient(135deg, var(--black) 0 12px, #0f130a 12px 24px);
-            border-top: 3px dashed var(--lime);
-            border-bottom: 3px dashed var(--lime);
-        }
-        
-        .placeholder-tag {
-            display: inline-block;
-            font-family: var(--font-hand);
-            font-weight: 700;
-            font-size: 14px;
-            color: var(--black);
-            background: var(--pink-soft);
-            padding: 3px 12px;
-            border-radius: 999px;
-            border: 2px solid var(--black);
-            margin-bottom: 16px;
-            transform: rotate(-2deg);
-        }
-        
-        .placeholder-box {
-            margin-top: 26px;
-            border: 2px dashed var(--muted);
-            border-radius: var(--radius);
-            padding: 30px;
-            color: var(--muted);
-            font-style: italic;
-            font-size: 13.5px;
-            line-height: 1.8;
-        }
-        
-        .placeholder-box em {
-            color: var(--secondary);
-            font-style: normal;
-        }
-        /* ── final CTA ── */
-        
-        .cta-final {
-            padding: 96px 0;
-            text-align: center;
-        }
-        
-        .cta-final h2 {
-            font-family: var(--font-scrawl);
-            font-weight: 400;
-            font-size: clamp(30px, 5vw, 46px);
-            color: var(--lime);
-            max-width: 640px;
-            margin: 0 auto;
-            text-shadow: 4px 4px 0 black, 7px 7px 0 #ff2f92;
-        }
-        
-        .cta-final p {
-            color: var(--secondary);
-            margin: 20px auto 34px;
-            max-width: 460px;
-            font-size: 14px;
-        }
-        /* ── footer ── */
-        
-        footer {
-            padding: 40px 0 60px;
-            text-align: center;
-            background: var(--surface);
-        }
-        
-        footer .foot-line {
-            font-size: 11px;
-            color: var(--muted);
-            letter-spacing: 0.02em;
-        }
-        
-        footer .foot-line+.foot-line {
-            margin-top: 8px;
-        }
-        
-        footer .foot-line strong {
-            color: var(--secondary);
-            font-weight: 400;
-        }
-        
-        footer .foot-hearts {
-            font-family: var(--font-hand);
-            font-size: 18px;
-            color: var(--lime);
-            margin-bottom: 14px;
-        }
-        
-        @media (max-width: 720px) {
-            .control-row {
-                grid-template-columns: 1fr;
-                gap: 6px;
-            }
-            .split-2 {
-                grid-template-columns: 1fr;
-            }
-            .req-row {
-                grid-template-columns: 1fr;
-                gap: 4px;
-            }
-            .tape {
-                display: none;
-            }
-        }
-        .schwwaaa-footer {
-            position: relative;
-            z-index: 1;
-            width: 100%;
-            padding: 28px 0 36px;
-            text-align: center;
-            font-family: "Audiowide", sans-serif;
-        }
-
-        .schwwaaa-footer-logo {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            text-decoration: none;
-        }
-
-        .schwwaaa-footer-image {
-            display: block;
-            width: min(168px, 44vw);
-            height: auto;
-            object-fit: contain;
-            opacity: 0.9;
-            filter: drop-shadow(0 0 12px rgba(255,255,255,0.22))
-                    drop-shadow(0 0 22px rgba(13,110,253,0.18));
-            transition: opacity 0.3s ease, transform 0.3s ease, filter 0.3s ease;
-        }
-
-        .schwwaaa-footer-logo:hover .schwwaaa-footer-image {
-            opacity: 1;
-            transform: translateY(-1px);
-            filter: drop-shadow(0 0 14px rgba(255,255,255,0.35))
-                    drop-shadow(0 0 28px rgba(13,110,253,0.32));
-        }
-
-        .schwwaaa-footer-label {
-            display: block;
-            margin-top: 8px;
-            color: rgba(255,255,255,0.54);
-            font-size: 0.58rem;
-            letter-spacing: 0.16em;
-            text-transform: uppercase;
-        }        
-    </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TURRRBO: free slop, made on your own Mac</title>
+<meta name="description" content="A free Mac app that pulls strange pictures out of 11 StyleGAN2 models. No account, no subscription, no cloud.">
+<meta property="og:title" content="TURRRBO: free slop, made on your own Mac">
+<meta property="og:description" content="A free Mac app that pulls strange pictures out of 11 StyleGAN2 models. No account, no subscription, no cloud.">
+<meta property="og:image" content="https://turrrbo.schwwaaa.net/assets/docs/card.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/gui/favicon.png" type="image/png">
+<link rel="preload" href="assets/fonts/rubik-wet-paint.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/slop.css">
 </head>
-
 <body>
+<div class="page">
+<header class="top">
+<a href="#get" aria-label="TURRRBO"><img class="wordmark" src="assets/gui/wordmark.png" alt="TURRRBO" width="902" height="189"></a>
+<nav class="pills" aria-label="Site"><a class="pill" href="docs.html">Docs</a><a class="pill" href="https://github.com/schwwaaa/TURRRBO">GitHub</a><a class="pill pill--bile" href="#get">Download</a></nav>
+</header>
 
-    <!-- ══════════════════════════════════════════════════════════
-     TICKER — signature element, self-contained, safe to delete.
-     ══════════════════════════════════════════════════════════ -->
-    <div class="ticker-bar">
-        <div class="ticker-track" id="ticker-track">
-            <span>FREE 4EVER</span><span class="sep">✦</span>
-            <span>NO WI-FI NEEDED</span><span class="sep">✦</span>
-            <span>MADE ON MY LAPTOP</span><span class="sep">✦</span>
-            <span>NON-COMMERCIAL &amp; PROUD</span><span class="sep">✦</span>
-            <span>STYLEGAN NOT SORRY</span><span class="sep">✦</span>
-            <span>NO ACCOUNT, NO ALGORITHM</span><span class="sep">✦</span>
-            <span>WEIRD ON PURPOSE</span><span class="sep">✦</span>
-        </div>
-    </div>
+<main>
+<section class="hero" id="get">
+<div class="meat meat--tiger"><div class="pad hero__text">
+<h1>Free slop, made on your own Mac</h1>
+<p>TURRRBO is a Mac app that pulls strange pictures out of 11 StyleGAN2 models. Pick a model, push it too far, and keep what falls out.</p>
+<p>It runs on your machine. There is no account, no subscription and no cloud.</p>
+<div class="hero__get">
+<a class="go" href="https://schwwaaa.gumroad.com/l/turrrbo" style="background-image:url(assets/gui/go1.jpg)"><span>Download free</span></a>
+<p class="note">For Apple Silicon Macs (M1 or newer), macOS 12 or later. <a href="#need">What it needs</a></p>
+</div>
+</div></div>
 
-    <!-- ══════════════════════════════════════════════════════════
-     HERO
-     ══════════════════════════════════════════════════════════ -->
-    <header class="hero">
-        <div class="container">
-            <div class="status-pill">☆ online when it feels like it ☆</div>
-            <h1>TURRRBO</h1>
-            <div class="hero-sub">stylegan instrument</div>
-            <p class="hero-tagline">
-                A desktop application for generating images from latent space using pretrained StyleGAN2 models.
-                <strong>It is free. It runs entirely on your machine.</strong> No internet connection, no API key, no subscription.
-            </p>
-            <div class="hero-cta">
-                <a href="https://schwwaaa.gumroad.com/l/turrrbo" target="_blank" rel="noopener noreferrer" class="btn-primary">Get it free on Gumroad →<span class="burst">!!</span></a>
-                <span class="hero-meta">macOS · pay what you want · no account required</span>
-                <a href="docs.html" class="btn-secondary">Read the docs</a>
-                <a href="https://github.com/schwwaaa/TURRRBO" class="btn-secondary">Github</a>
-            </div>
-            <div class="hero-shot-wrap">
-                <div class="hero-shot" id="hero-carousel">
-                    <!-- <div class="tape tl"></div>
-        <div class="tape tr"></div> -->
-                    <div class="carousel-track">
-                        <div class="carousel-slide is-active">
-                            <img src="assets/turrrbo-gui-v2.png" alt="TURRRBO application interface showing a generated portrait and control panel">
-                            <span class="carousel-caption">GUI</span>
-                        </div>
-                        <div class="carousel-slide">
-                            <img src="assets/turrrbo-ferralcomposite.png" alt="Sample output generated with TURRRBO — Ferral Composite">
-                            <span class="carousel-caption">Ferral Composite</span>
-                        </div>
-                        <div class="carousel-slide">
-                            <img src="assets/turrrbo-gluefactory.png" alt="Sample output generated with TURRRBO — Glue Factory">
-                            <span class="carousel-caption">Glue Factory</span>
-                        </div>
-                        <div class="carousel-slide">
-                            <img src="assets/turrrbo-stainfield.png" alt="Sample output generated with TURRRBO — Stainfield">
-                            <span class="carousel-caption">Stainfield</span>
-                        </div>
-                        <div class="carousel-slide">
-                            <img src="assets/turrrbo-syntheticportraits.png" alt="Sample output generated with TURRRBO — Synthetic Portraits">
-                            <span class="carousel-caption">Synthetic Portraits</span>
-                        </div>
-                        <div class="carousel-slide">
-                            <img src="assets/turrrbo-automotivedrift.png" alt="Sample output generated with TURRRBO — Automotive Drift">
-                            <span class="carousel-caption">Automotive Drift</span>
-                        </div>
-                        <div class="carousel-slide">
-                            <img src="assets/turrrbo-hauntedschematics.png" alt="Sample output generated with TURRRBO — Haunted Schematics">
-                            <span class="carousel-caption">Haunted Schematics</span>
-                        </div>
-                        <div class="carousel-slide">
-                            <img src="assets/turrrbo-phantomatlas.png" alt="Sample output generated with TURRRBO — Phantom Atlas">
-                            <span class="carousel-caption">Phantom Atlas</span>
-                        </div>
-                        <div class="carousel-slide">
-                            <img src="assets/turrrbo-museumwreckage.png" alt="Sample output generated with TURRRBO — Museum Wreckage">
-                            <span class="carousel-caption">Museum Wreckage</span>
-                        </div>
-                        <div class="carousel-slide">
-                            <img src="assets/turrrbo-clusterdread.png" alt="Sample output generated with TURRRBO — Cluster Dread">
-                            <span class="carousel-caption">Cluster Dread</span>
-                        </div>
-                        <div class="carousel-slide">
-                            <img src="assets/turrrbo-forgerywing.png" alt="Sample output generated with TURRRBO — Forgery Wing">
-                            <span class="carousel-caption">Forgery Wing</span>
-                        </div>
+<div id="toy">
+<div class="toy">
+<div class="meat meat--chrome"><div class="toy__image"><img id="toy-image" src="assets/demo/metfaces_1024-8-mirror.webp" alt="Museum Wreckage, seed 8, bend: mirror" width="440" height="440"></div></div>
+<div class="meat meat--tissue"><div class="toy__side"><h2>Pick a head</h2><ul class="heads"><li><button type="button" class="head" aria-pressed="true" data-id="metfaces_1024" data-seeds="8,1,2,3,5,7" data-name="Museum Wreckage" title="Museum Wreckage"><img class="blob" src="assets/gui/head-metfaces_1024.jpg" alt="Museum Wreckage"></button></li>
+<li><button type="button" class="head" aria-pressed="false" data-id="ffhq_1024" data-seeds="5,3,1,2,7,4" data-name="Synthetic Portraits" title="Synthetic Portraits"><img class="blob" src="assets/gui/head-ffhq_1024.jpg" alt="Synthetic Portraits"></button></li>
+<li><button type="button" class="head" aria-pressed="false" data-id="afhq_wild_512" data-seeds="6,3,2,8,1,7" data-name="Feral Composite" title="Feral Composite"><img class="blob" src="assets/gui/head-afhq_wild_512.jpg" alt="Feral Composite"></button></li>
+<li><button type="button" class="head" aria-pressed="false" data-id="lsun_cars_512" data-seeds="1,5,8,3,6,4" data-name="Automotive Drift" title="Automotive Drift"><img class="blob" src="assets/gui/head-lsun_cars_512.jpg" alt="Automotive Drift"></button></li>
+<li><button type="button" class="head" aria-pressed="false" data-id="lsun_churches_256" data-seeds="3,2,1,5,8,4" data-name="Haunted Schematics" title="Haunted Schematics"><img class="blob" src="assets/gui/head-lsun_churches_256.jpg" alt="Haunted Schematics"></button></li>
+<li><button type="button" class="head" aria-pressed="false" data-id="wikiart_1024" data-seeds="3,7,1,5,4,6" data-name="Forgery Wing" title="Forgery Wing"><img class="blob" src="assets/gui/head-wikiart_1024.jpg" alt="Forgery Wing"></button></li>
+<li><button type="button" class="head" aria-pressed="false" data-id="afhq_cats_512" data-seeds="1,3,5,2,6,7" data-name="Animal Forms" title="Animal Forms"><img class="blob" src="assets/gui/head-afhq_cats_512.jpg" alt="Animal Forms"></button></li>
+<li><button type="button" class="head" aria-pressed="false" data-id="lsun_horse_256" data-seeds="3,1,6,4,8,5" data-name="Glue Factory" title="Glue Factory"><img class="blob" src="assets/gui/head-lsun_horse_256.jpg" alt="Glue Factory"></button></li>
+<li><button type="button" class="head" aria-pressed="false" data-id="maps_1024" data-seeds="3,8,1,6,4,2" data-name="Phantom Atlas" title="Phantom Atlas"><img class="blob" src="assets/gui/head-maps_1024.jpg" alt="Phantom Atlas"></button></li>
+<li><button type="button" class="head" aria-pressed="false" data-id="brecahad_512" data-seeds="6,2,8,1,3,4" data-name="Cluster Dread" title="Cluster Dread"><img class="blob" src="assets/gui/head-brecahad_512.jpg" alt="Cluster Dread"></button></li>
+</ul></div></div>
+<div class="toy__deck">
+<div class="bends" role="group" aria-label="Bend"><button type="button" class="bend" data-bend="none" aria-pressed="false"><img src="assets/gui/bend-none.jpg" alt="">Off</button>
+<button type="button" class="bend" data-bend="invert" aria-pressed="false"><img src="assets/gui/bend-invert.jpg" alt="">Invert</button>
+<button type="button" class="bend" data-bend="rotate" aria-pressed="false"><img src="assets/gui/bend-rotate.jpg" alt="">Rotate</button>
+<button type="button" class="bend" data-bend="mirror" aria-pressed="true"><img src="assets/gui/bend-mirror.jpg" alt="">Mirror</button>
+</div>
+<button type="button" class="go" id="toy-go" style="background-image:url(assets/gui/go0.jpg)"><span>Make slop</span></button>
+<p class="plate" id="toy-line" role="status">Museum Wreckage, seed 8, mirror</p>
+<p class="plate">Real output, made ahead of time.</p>
+</div>
+</div>
+</div>
+</section>
 
-                    </div>
-                    <div class="carousel-dots">
-                        <button class="carousel-dot is-active" data-index="0" aria-label="Show slide 1"></button>
-                        <button class="carousel-dot" data-index="1" aria-label="Show slide 2"></button>
-                        <button class="carousel-dot" data-index="2" aria-label="Show slide 3"></button>
-                        <button class="carousel-dot" data-index="3" aria-label="Show slide 4"></button>
-                        <button class="carousel-dot" data-index="4" aria-label="Show slide 5"></button>
-                        <button class="carousel-dot" data-index="5" aria-label="Show slide 6"></button>
-                        <button class="carousel-dot" data-index="6" aria-label="Show slide 7"></button>
-                        <button class="carousel-dot" data-index="7" aria-label="Show slide 8"></button>
-                        <button class="carousel-dot" data-index="8" aria-label="Show slide 9"></button>
-                        <button class="carousel-dot" data-index="9" aria-label="Show slide 10"></button>
-                        <button class="carousel-dot" data-index="10" aria-label="Show slide 11"></button>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </header>
+<section class="part meat meat--tissue"><div class="pad">
+<div class="part__head"><h2>What falls out</h2><p>Every one of these came straight out of the app. Click one to see it bigger.</p></div>
+<div class="wall"><button type="button" class=big aria-label="Enlarge: Synthetic Portraits, seed 4, invert"><img class="blob" loading="lazy" src="assets/demo/wall-ffhq_1024-4-invert.webp" alt="Synthetic Portraits, seed 4, invert"></button>
+<button type="button" aria-label="Enlarge: Automotive Drift, seed 1, mirror"><img class="blob" loading="lazy" src="assets/demo/wall-lsun_cars_512-1-mirror.webp" alt="Automotive Drift, seed 1, mirror"></button>
+<button type="button" aria-label="Enlarge: Animal Forms, seed 6, rotate"><img class="blob" loading="lazy" src="assets/demo/wall-afhq_cats_512-6-rotate.webp" alt="Animal Forms, seed 6, rotate"></button>
+<button type="button" aria-label="Enlarge: Museum Wreckage, seed 8, invert"><img class="blob" loading="lazy" src="assets/demo/wall-metfaces_1024-8-invert.webp" alt="Museum Wreckage, seed 8, invert"></button>
+<button type="button" aria-label="Enlarge: Haunted Schematics, seed 3, rotate"><img class="blob" loading="lazy" src="assets/demo/wall-lsun_churches_256-3-rotate.webp" alt="Haunted Schematics, seed 3, rotate"></button>
+<button type="button" class=big aria-label="Enlarge: Feral Composite, seed 6, mirror"><img class="blob" loading="lazy" src="assets/demo/wall-afhq_wild_512-6-mirror.webp" alt="Feral Composite, seed 6, mirror"></button>
+<button type="button" aria-label="Enlarge: Forgery Wing, seed 3, mirror"><img class="blob" loading="lazy" src="assets/demo/wall-wikiart_1024-3-mirror.webp" alt="Forgery Wing, seed 3, mirror"></button>
+<button type="button" aria-label="Enlarge: Cluster Dread, seed 6, mirror"><img class="blob" loading="lazy" src="assets/demo/wall-brecahad_512-6-mirror.webp" alt="Cluster Dread, seed 6, mirror"></button>
+<button type="button" aria-label="Enlarge: Glue Factory, seed 3, mirror"><img class="blob" loading="lazy" src="assets/demo/wall-lsun_horse_256-3-mirror.webp" alt="Glue Factory, seed 3, mirror"></button>
+<button type="button" aria-label="Enlarge: Automotive Drift, seed 5, invert"><img class="blob" loading="lazy" src="assets/demo/wall-lsun_cars_512-5-invert.webp" alt="Automotive Drift, seed 5, invert"></button>
+<button type="button" aria-label="Enlarge: Feral Composite, seed 8, invert"><img class="blob" loading="lazy" src="assets/demo/wall-afhq_wild_512-8-invert.webp" alt="Feral Composite, seed 8, invert"></button>
+<button type="button" aria-label="Enlarge: Phantom Atlas, seed 3, rotate"><img class="blob" loading="lazy" src="assets/demo/wall-maps_1024-3-rotate.webp" alt="Phantom Atlas, seed 3, rotate"></button>
+<button type="button" class=big aria-label="Enlarge: Museum Wreckage, seed 5, mirror"><img class="blob" loading="lazy" src="assets/demo/wall-metfaces_1024-5-mirror.webp" alt="Museum Wreckage, seed 5, mirror"></button>
+<button type="button" aria-label="Enlarge: Synthetic Portraits, seed 2, mirror"><img class="blob" loading="lazy" src="assets/demo/wall-ffhq_1024-2-mirror.webp" alt="Synthetic Portraits, seed 2, mirror"></button>
+<button type="button" aria-label="Enlarge: Glue Factory, seed 8, rotate"><img class="blob" loading="lazy" src="assets/demo/wall-lsun_horse_256-8-rotate.webp" alt="Glue Factory, seed 8, rotate"></button>
+<button type="button" aria-label="Enlarge: Haunted Schematics, seed 1, mirror"><img class="blob" loading="lazy" src="assets/demo/wall-lsun_churches_256-1-mirror.webp" alt="Haunted Schematics, seed 1, mirror"></button>
+<button type="button" aria-label="Enlarge: Animal Forms, seed 5, mirror"><img class="blob" loading="lazy" src="assets/demo/wall-afhq_cats_512-5-mirror.webp" alt="Animal Forms, seed 5, mirror"></button>
+<button type="button" aria-label="Enlarge: Forgery Wing, seed 7, rotate"><img class="blob" loading="lazy" src="assets/demo/wall-wikiart_1024-7-rotate.webp" alt="Forgery Wing, seed 7, rotate"></button>
+<button type="button" class=big aria-label="Enlarge: Automotive Drift, seed 2, rotate"><img class="blob" loading="lazy" src="assets/demo/wall-lsun_cars_512-2-rotate.webp" alt="Automotive Drift, seed 2, rotate"></button>
+<button type="button" aria-label="Enlarge: Phantom Atlas, seed 8, mirror"><img class="blob" loading="lazy" src="assets/demo/wall-maps_1024-8-mirror.webp" alt="Phantom Atlas, seed 8, mirror"></button>
+<button type="button" aria-label="Enlarge: Synthetic Portraits, seed 7, invert"><img class="blob" loading="lazy" src="assets/demo/wall-ffhq_1024-7-invert.webp" alt="Synthetic Portraits, seed 7, invert"></button>
+<button type="button" aria-label="Enlarge: Cluster Dread, seed 1, mirror"><img class="blob" loading="lazy" src="assets/demo/wall-brecahad_512-1-mirror.webp" alt="Cluster Dread, seed 1, mirror"></button>
+<button type="button" aria-label="Enlarge: Forgery Wing, seed 5, mirror"><img class="blob" loading="lazy" src="assets/demo/wall-wikiart_1024-5-mirror.webp" alt="Forgery Wing, seed 5, mirror"></button>
+<button type="button" aria-label="Enlarge: Museum Wreckage, seed 2, rotate"><img class="blob" loading="lazy" src="assets/demo/wall-metfaces_1024-2-rotate.webp" alt="Museum Wreckage, seed 2, rotate"></button>
+<button type="button" aria-label="Enlarge: Glue Factory, seed 7, mirror"><img class="blob" loading="lazy" src="assets/demo/wall-lsun_horse_256-7-mirror.webp" alt="Glue Factory, seed 7, mirror"></button>
+<button type="button" aria-label="Enlarge: Feral Composite, seed 2, mirror"><img class="blob" loading="lazy" src="assets/demo/wall-afhq_wild_512-2-mirror.webp" alt="Feral Composite, seed 2, mirror"></button>
+<button type="button" aria-label="Enlarge: Haunted Schematics, seed 2, invert"><img class="blob" loading="lazy" src="assets/demo/wall-lsun_churches_256-2-invert.webp" alt="Haunted Schematics, seed 2, invert"></button>
+<button type="button" aria-label="Enlarge: Animal Forms, seed 1, invert"><img class="blob" loading="lazy" src="assets/demo/wall-afhq_cats_512-1-invert.webp" alt="Animal Forms, seed 1, invert"></button>
+</div>
+</div></section>
 
-    <div class="checker-divider"></div>
+<section class="part">
+<div class="trio">
+<div class="meat meat--hair"><div class="pad">
+<div class="part__tab"><img src="assets/gui/mouth.png" alt=""><h2>Say something to it</h2></div>
+<p style="max-width:46em;margin-top:10px">TURRRBO doesn't draw whatever you ask for. A cat model only knows cats. What your words do is drag the picture it was already making toward a color, a material or a mood. Each pair is the same seed, before and after.</p>
+<div class="pairs"><figure class="pair"><div class="pair__pics"><img class="blob" loading="lazy" src="assets/demo/say-church-before.webp" alt="A church before"><img class="blob" loading="lazy" src="assets/demo/say-church-neon.webp" alt="A church after: neon lights at night"></div><figcaption><span class="said">neon lights at night</span></figcaption></figure><figure class="pair"><div class="pair__pics"><img class="blob" loading="lazy" src="assets/demo/say-wild-before.webp" alt="A wild animal before"><img class="blob" loading="lazy" src="assets/demo/say-wild-blue.webp" alt="A wild animal after: blue ice"></div><figcaption><span class="said">blue ice</span></figcaption></figure><figure class="pair"><div class="pair__pics"><img class="blob" loading="lazy" src="assets/demo/say-car-before.webp" alt="A car before"><img class="blob" loading="lazy" src="assets/demo/say-car-pink.webp" alt="A car after: bubblegum pink fur"></div><figcaption><span class="said">bubblegum pink fur</span></figcaption></figure></div>
+</div></div>
+<div class="meat meat--tiger"><div class="pad">
+<div class="part__tab"><img src="assets/gui/nose.png" alt=""><h2>Choose how wrong</h2></div>
+<p style="margin-top:10px">Zero is the average of everything the model has seen. Push away from it and the picture gets more specific, then it breaks. Go below zero for the opposite picture. Drag the eye.</p>
+<div data-strip="psi">
+<img class="stage" src="assets/demo/psi-metfaces_1024-3.webp" alt="" width="512" height="512" loading="lazy">
+<label class="slider"><span class="slider__name">Truncation ψ</span><output>−1.0</output>
+<input type="range" min="0" max="10" step="1" value="3" data-stops="−2.5,−2.0,−1.5,−1.0,−0.5,0.0,0.5,1.0,1.5,2.0,2.5" data-from="5" style="--eye:url(gui/eye9.png)">
+<span class="slider__ends"><span>opposite</span><span>average</span><span>extreme</span></span></label>
+<div class="pills" role="group" aria-label="Picture"><button type="button" class="pill" data-row="metfaces_1024" aria-pressed="true">Painting</button><button type="button" class="pill" data-row="ffhq_1024" aria-pressed="false">Face</button><button type="button" class="pill" data-row="afhq_wild_512" aria-pressed="false">Tiger</button><button type="button" class="pill" data-row="maps_1024" aria-pressed="false">Map</button></div>
+</div>
+</div></div>
+<div class="meat meat--tiger"><div class="pad">
+<div class="part__tab"><img src="assets/gui/wrong.png" alt=""><h2>Then hurt it</h2></div>
+<p style="margin-top:10px">A bend damages the picture halfway through drawing and lets the network finish it. Do it early and the layout falls apart. Do it late and only the skin goes.</p>
+<div data-strip="bend">
+<img class="stage" src="assets/demo/bend-invert-4.webp" alt="" width="512" height="512" loading="lazy">
+<label class="slider"><span class="slider__name">Where</span><output>128</output>
+<input type="range" min="0" max="5" step="1" value="4" data-stops="8,16,32,64,128,256" data-from="0" style="--eye:url(gui/eye6.png)">
+<span class="slider__ends"><span>layout</span><span>texture</span></span></label>
+<div class="pills" role="group" aria-label="Picture"><button type="button" class="pill" data-row="invert" aria-pressed="true">Invert</button><button type="button" class="pill" data-row="rotate" aria-pressed="false">Rotate</button><button type="button" class="pill" data-row="mirror" aria-pressed="false">Mirror</button></div>
+</div>
+</div></div>
+</div>
+</section>
 
-    <!-- ══════════════════════════════════════════════════════════
-     POSITIONING STATEMENT
-     ══════════════════════════════════════════════════════════ -->
-    <section class="module" id="positioning">
-        <div class="container statement">
-            <div class="eyebrow">✦ what this is</div>
-            <h2>Not a prompt box. A place to dig.</h2>
-            <p>This is not a text-to-image tool. You are not typing prompts and getting illustrations. You are navigating a mathematical space that a neural network learned by looking at thousands of real images — and pulling out what lives there.</p>
-            <p class="emphasis">The results are weirder. More specific. More yours.</p>
-        </div>
-    </section>
+<section class="part side">
+<div class="meat meat--chrome wide"><img src="assets/docs/collage.webp" alt="A torn-paper collage: a tiger with human eyes and a painted mouth, over a two-fronted car, a church, a pale horse and a tissue slide" width="1500" height="1000" loading="lazy" style="height:auto"></div>
+<div class="meat meat--hair"><div class="pad stack">
+<h2>It's raw material</h2>
+<p>TURRRBO is for people who cut things up. This collage is eleven images from the app, torn and stacked, and none of the things in it exist.</p>
+<p>Every image is saved at full size as a PNG the moment it's made, so you can go straight to scissors, Photoshop or a printer.</p>
+<p>If you want a clean photo of whatever you typed, this is the wrong app.</p>
+</div></div>
+</section>
 
-    <div class="checker-divider"></div>
+<section class="part meat meat--tissue"><div class="pad">
+<div class="part__head"><h2>Eleven heads</h2><p>Each model was trained on one kind of picture, so each one goes wrong in its own way. Download only the ones you want, inside the app.</p></div>
+<ul class="eleven"><li><img class="blob" src="assets/gui/head-ffhq_1024.jpg" alt="" loading="lazy"><div><h3>Synthetic Portraits</h3><p>70,000 human faces collapsed and remixed into synthetic identities.</p></div></li>
+<li><img class="blob" src="assets/gui/head-metfaces_1024.jpg" alt="" loading="lazy"><div><h3>Museum Wreckage</h3><p>Portrait paintings from the Metropolitan Museum of Art. Brushwork and art-historical drift.</p></div></li>
+<li><img class="blob" src="assets/gui/head-wikiart_1024.jpg" alt="" loading="lazy"><div><h3>Forgery Wing</h3><p>Brushwork and composition drift across centuries within a single frame.</p></div></li>
+<li><img class="blob" src="assets/gui/head-lsun_churches_256.jpg" alt="" loading="lazy"><div><h3>Haunted Schematics</h3><p>Arches and spires merged in ways that feel almost recognizable.</p></div></li>
+<li><img class="blob" src="assets/gui/head-lsun_cars_512.jpg" alt="" loading="lazy"><div><h3>Automotive Drift</h3><p>Chrome logic, strange reflections, body lines that almost make sense.</p></div></li>
+<li><img class="blob" src="assets/gui/head-afhq_cats_512.jpg" alt="" loading="lazy"><div><h3>Animal Forms</h3><p>Feline anatomy that abstracts into fur-texture fields under pressure.</p></div></li>
+<li><img class="blob" src="assets/gui/head-afhq_wild_512.jpg" alt="" loading="lazy"><div><h3>Feral Composite</h3><p>Fur, fangs and extra eyes recombine into animals that were never one species.</p></div></li>
+<li><img class="blob" src="assets/gui/head-lsun_horse_256.jpg" alt="" loading="lazy"><div><h3>Glue Factory</h3><p>Somewhere between anatomy and taxidermy. Coherent from a distance, wrong up close.</p></div></li>
+<li><img class="blob" src="assets/gui/head-brecahad_512.jpg" alt="" loading="lazy"><div><h3>Cluster Dread</h3><p>Tissue slides read as pure texture: cellular clusters and stain patterns.</p></div></li>
+<li><span class="blob unseen" aria-hidden="true">?</span><div><h3>Stain Field</h3><p>Dense hole and pore patterns. Skip it if clustered holes bother you.</p></div></li>
+<li><img class="blob" src="assets/gui/head-maps_1024.jpg" alt="" loading="lazy"><div><h3>Phantom Atlas</h3><p>Road networks and coastlines recombine into places that don't exist on any map.</p></div></li>
+</ul>
+</div></section>
 
-    <!-- ══════════════════════════════════════════════════════════
-     WHAT'S INSIDE — 11 MODELS
-     ══════════════════════════════════════════════════════════ -->
-    <section class="module alt" id="models">
-        <div class="container">
-            <div class="eyebrow">✦ what's inside</div>
-            <h2>11 pretrained models, each a different visual territory</h2>
-            <div class="grid-5">
-                <div class="card">
-                    <div class="card-num">01</div>
-                    <h3>Synthetic Portraits</h3>
-                    <p>70,000 human faces collapsed and remixed into synthetic identities. Coherent at mid settings. Dissolves into anatomy-horror at the extremes.</p>
-                </div>
-                <div class="card">
-                    <div class="card-num">02</div>
-                    <h3>Museum Wreckage</h3>
-                    <p>Trained on portrait paintings from the Metropolitan Museum of Art. Painterly surfaces, visible brushwork, art-historical drift.</p>
-                </div>
-                <div class="card">
-                    <div class="card-num">03</div>
-                    <h3>Haunted Schematics</h3>
-                    <p>LSUN Churches dataset. Architecture with recombinant structural logic — arches and spires merged in ways that feel almost recognizable.</p>
-                </div>
-                <div class="card">
-                    <div class="card-num">04</div>
-                    <h3>Animal Forms</h3>
-                    <p>AFHQ cats. Feline anatomy that abstracts into fur-texture fields under pressure.</p>
-                </div>
-                <div class="card">
-                    <div class="card-num">05</div>
-                    <h3>Automotive Drift</h3>
-                    <p>LSUN Cars. Chrome logic, strange reflections, body lines that almost make sense.</p>
-                </div>
-                <div class="card">
-                    <div class="card-num">06</div>
-                    <h3>Feral Composite</h3>
-                    <p>AFHQ Wild — foxes, wolves, big cats. Species logic breaks down first: fur, fangs, and extra eyes compose into animals that were never one species to begin with.</p>
-                </div>
-                <div class="card">
-                    <div class="card-num">07</div>
-                    <h3>Cluster Dread</h3>
-                    <p>BreCaHAD breast-tissue histology slides. Cellular clusters and stain patterns read as pure texture, not tissue — clinical imagery pushed until it stops meaning anything medical.</p>
-                </div>
-                <div class="card">
-                    <div class="card-num">08</div>
-                    <h3>Glue Factory</h3>
-                    <p>LSUN Horses. Musculature and gait logic collapse into something between anatomy and taxidermy — coherent from a distance, wrong up close.</p>
-                </div>
-                <div class="card">
-                    <div class="card-num">09</div>
-                    <h3>Phantom Atlas</h3>
-                    <p>Trained on cartographic imagery. Roads, coastlines, and contour lines recombine into places that don't exist on any map — geography with the geography removed.</p>
-                </div>
-                <div class="card">
-                    <div class="card-num">10</div>
-                    <h3>Stain Field</h3>
-                    <p>A dataset of clustered hole and pore patterns. Built for people who find repeating texture more unsettling than any face. Skip this one if trypophobia affects you.</p>
-                </div>
-                <div class="card">
-                    <div class="card-num">11</div>
-                    <h3>Forgery Wing</h3>
-                    <p>Trained across centuries of painting movements. Brushwork and composition drift across eras in a single frame — a museum wing curated by something with no sense of period.</p>
-                </div>
-            </div>
-        </div>
-    </section>
+<section class="part">
+<div class="meat meat--chrome wide"><img src="assets/shots/break.webp" alt="The TURRRBO window: models on the left, the image in the middle with earlier images under it, and the controls on the right" width="1920" height="1290" loading="lazy" style="height:auto"></div>
+</section>
 
-    <div class="checker-divider"></div>
+<section class="part side" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))">
+<div class="meat meat--tiger"><div class="pad stack">
+<h2>Getting it going</h2>
+<ol class="steps">
+<li><h3>Install it</h3><p>Open the download and drag TURRRBO into Applications.</p></li>
+<li><h3>Download a head</h3><p>Open the app, click one, and press Download. They're 320 to 380 MB each.</p></li>
+<li><h3>Make slop</h3><p>Press the face. After that, it works with the Wi-Fi off.</p></li>
+</ol>
+<p><a class="pill" href="docs.html">Read the docs</a></p>
+</div></div>
+<div class="meat meat--hair" id="need"><div class="pad stack">
+<h2>What it needs</h2>
+<ul class="stack" style="gap:8px">
+<li>An Apple Silicon Mac (M1 or newer). Intel Macs won't work.</li>
+<li>macOS 12 or later.</li>
+<li>8 GB of memory. 16 GB is better for the 1024px models.</li>
+<li>About 4 GB of space for all 11 models.</li>
+<li>Internet to download models, and once more the first time you use words.</li>
+</ul>
+<h3>Why it's free</h3>
+<p>NVIDIA's license for StyleGAN2 and its models is for non-commercial use, so TURRRBO can't be sold. <a href="docs.html#licenses">Read about the licenses</a> before you use the images for paid work.</p>
+</div></div>
+</section>
+</main>
 
-    <!-- ══════════════════════════════════════════════════════════
-     CONTROLS
-     ══════════════════════════════════════════════════════════ -->
-    <section class="module" id="controls">
-        <div class="container">
-            <div class="eyebrow">✦ controls that actually mean something</div>
-            <h2>Every parameter maps to a real place in the model</h2>
-            <div class="control-list">
-                <div class="control-row">
-                    <div class="control-name">Seed</div>
-                    <div class="control-desc">Each integer is a different identity, a different location in the model's learned world.
-                    </div>
-                </div>
-                <div class="control-row">
-                    <div class="control-name">Truncation ψ</div>
-                    <div class="control-desc">How far from the average to go. Low = safe. High = strange.</div>
-                </div>
-                <div class="control-row">
-                    <div class="control-name">Split truncation</div>
-                    <div class="control-desc">Push pose and texture in different directions simultaneously.</div>
-                </div>
-                <div class="control-row">
-                    <div class="control-name">Noise strength</div>
-                    <div class="control-desc">Flood the surface with stochastic detail.</div>
-                </div>
-                <div class="control-row">
-                    <div class="control-name">Style mixing</div>
-                    <div class="control-desc">Let two seeds share one image — coarse structure from one, fine texture from another.
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <div class="checker-divider"></div>
-
-    <!-- ══════════════════════════════════════════════════════════
-     STYLE ROUTES
-     ══════════════════════════════════════════════════════════ -->
-    <section class="module alt" id="style-routes">
-        <div class="container">
-            <div class="eyebrow">✦ 9 style routes</div>
-            <h2>Named artistic modes, not sliders you have to guess at</h2>
-            <div class="chip-grid">
-                <div class="chip">Ghost Contour</div>
-                <div class="chip">Thermal Hallucination</div>
-                <div class="chip">Overexposed Memory</div>
-                <div class="chip">Broken Chroma</div>
-                <div class="chip">TV Wreckage</div>
-                <div class="chip">Cartoon Corrosion</div>
-                <div class="chip">Structure Transplant</div>
-                <div class="chip">Fine Transplant</div>
-            </div>
-
-            <div class="callout">
-                <div class="callout-label">✎ CLIP text guidance (optional)</div>
-                <p>Type a description and the latent vector optimizes toward it. Not a prompt engine — a steering mechanism. Effective prompts describe visual qualities, not subjects.</p>
-            </div>
-        </div>
-    </section>
-
-    <div class="checker-divider"></div>
-
-    <!-- ══════════════════════════════════════════════════════════
-     TEMPLATES
-     ══════════════════════════════════════════════════════════ -->
-    <section class="module" id="templates">
-        <div class="container">
-            <div class="eyebrow">✦ 8 built-in templates</div>
-            <h2>Starting points that demonstrate what the models can do</h2>
-            <div class="chip-grid">
-                <div class="chip">Raw Output</div>
-                <div class="chip">Average Collapse</div>
-                <div class="chip">Full Chaos</div>
-                <div class="chip">Structure Swap</div>
-                <div class="chip">Split Truncation</div>
-                <div class="chip">Noise Flood</div>
-                <div class="chip">Ghost</div>
-            </div>
-        </div>
-    </section>
-
-    <div class="checker-divider"></div>
-
-    <!-- ══════════════════════════════════════════════════════════
-     WHO IS THIS FOR
-     ══════════════════════════════════════════════════════════ -->
-    <section class="module alt" id="audience">
-        <div class="container">
-            <div class="eyebrow">✦ fit check</div>
-            <h2>Who this is for — and who it very much isn't</h2>
-            <div class="split-2">
-                <div class="split-col yes">
-                    <h4>this is for you if —</h4>
-                    <ul>
-                        <li>You're an artist bored of the same AI aesthetic.</li>
-                        <li>You're a designer who wants source material that doesn't look like everyone else's source material.</li>
-                        <li>You're a photographer or collage artist looking for synthetic textures, faces, and forms to work with.
-                        </li>
-                        <li>You're an experimenter who wants to understand how these models actually behave — not just what they produce when you ask nicely.</li>
-                        <li>You find glitches, artifacts, and model failures more interesting than clean photorealistic output.</li>
-                    </ul>
-                </div>
-                <div class="split-col no">
-                    <h4>this is not for you if —</h4>
-                    <ul>
-                        <li>You want photorealistic images from text prompts — use Midjourney or Stable Diffusion instead.</li>
-                        <li>You want an image that could have come from anywhere. TURRRBO is for images that feel like they came from somewhere specific — a model with character, trained on a particular dataset, pushed into territory it was never meant to
-                            go.
-                        </li>
-                    </ul>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <div class="checker-divider"></div>
-
-    <!-- ══════════════════════════════════════════════════════════
-     TECHNICAL REQUIREMENTS
-     ══════════════════════════════════════════════════════════ -->
-    <section class="module" id="requirements">
-        <div class="container">
-            <div class="eyebrow">✦ technical requirements</div>
-            <h2>What it needs to run</h2>
-            <div class="req-list">
-                <div class="req-row">
-                    <div class="req-key">OS</div>
-                    <div class="req-val">macOS 12 Monterey or later (Apple Silicon M1/M2/M3 recommended)</div>
-                </div>
-                <div class="req-row">
-                    <div class="req-key">Memory</div>
-                    <div class="req-val">8 GB RAM minimum, 16 GB recommended for the 1024px models</div>
-                </div>
-                <div class="req-row">
-                    <div class="req-key">Storage</div>
-                    <div class="req-val">~4GB base version, unlimited with custom modules</div>
-                </div>
-                <div class="req-row">
-                    <div class="req-key">Setup</div>
-                    <div class="req-val">No Python, no terminal, no setup</div>
-                </div>
-                <div class="req-row">
-                    <div class="req-key">Network</div>
-                    <div class="req-val">No internet connection required after install</div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <div class="checker-divider"></div>
-
-    <!-- ══════════════════════════════════════════════════════════
-     LICENSE NOTE
-     ══════════════════════════════════════════════════════════ -->
-    <section class="module alt" id="license">
-        <div class="container">
-            <div class="eyebrow">✦ the fine print, up front</div>
-            <h2>A note on licensing</h2>
-            <div class="callout danger">
-                <div class="callout-label">⚠ non-commercial, on purpose</div>
-                <p>TURRRBO uses pretrained model weights from NVIDIA Research. These weights are licensed for non-commercial use only. That means TURRRBO is free — and must stay free.</p>
-                <p>This is not a limitation. It's the whole point.</p>
-            </div>
-        </div>
-    </section>
-
-    <!-- ══════════════════════════════════════════════════════════
-     FILL-IN MODULES — placeholder copy, delete any block below
-     you don't need. Each <section> is fully independent.
-     ══════════════════════════════════════════════════════════ -->
-
-    <!-- <section class="module module-placeholder" id="press">
-        <div class="container">
-            <span class="placeholder-tag">optional module — fill in or delete</span>
-            <h2>Press / As seen in</h2>
-            <div class="placeholder-box">
-                <em>[Add outlet name]</em> — "[Add pull quote about TURRRBO here]"<br><br>
-                <em>[Add outlet name]</em> — "[Add pull quote about TURRRBO here]"<br><br> Delete this &lt;section id="press"&gt; block entirely if there's no press to show yet.
-            </div>
-        </div>
-    </section>
-
-    <section class="module module-placeholder" id="testimonials">
-        <div class="container">
-            <span class="placeholder-tag">optional module — fill in or delete</span>
-            <h2>What people are making with it</h2>
-            <div class="placeholder-box">
-                "[Add a testimonial from an artist or early user — what did they make, what surprised them.]"<br>
-                <em>— [Name, role]</em><br><br> Delete this &lt;section id="testimonials"&gt; block entirely if there's nothing to show yet.
-            </div>
-        </div>
-    </section>
-
-    <section class="module module-placeholder" id="changelog">
-        <div class="container">
-            <span class="placeholder-tag">optional module — fill in or delete</span>
-            <h2>Changelog</h2>
-            <div class="placeholder-box">
-                <em>v0.1</em> — [Add release notes: what shipped, what changed, what got fixed.]<br><br> Delete this &lt;section id="changelog"&gt; block once there's a real version history, or keep updating it release to release.
-            </div>
-        </div>
-    </section>
-
-    <section class="module module-placeholder" id="faq">
-        <div class="container">
-            <span class="placeholder-tag">optional module — fill in or delete</span>
-            <h2>Questions people actually ask</h2>
-            <div class="placeholder-box">
-                <em>[Add question]</em><br>[Add answer.]<br><br>
-                <em>[Add question]</em><br>[Add answer.]<br><br> Delete this &lt;section id="faq"&gt; block if you'd rather point people to the docs instead.
-            </div>
-        </div>
-    </section> -->
-
-    <div class="checker-divider"></div>
-
-    <!-- ══════════════════════════════════════════════════════════
-     FINAL CTA
-     ══════════════════════════════════════════════════════════ -->
-    <section class="cta-final" id="final-cta">
-        <div class="container">
-            <div class="eyebrow" style="justify-content:center; display:flex;">✦ no funding round required ✦</div>
-            <h2>Go dig around in the latent space.</h2>
-            <p>Free. Offline. Yours to keep, for as long as your machine will run it — which, unlike most AI companies, is not a trick question.</p>
-            <a href="https://schwwaaa.gumroad.com/l/turrrbo" target="_blank" rel="noopener noreferrer" class="btn-primary">Get
-        it free on Gumroad →<span class="burst">!!</span></a>
-        </div>
-    </section>
-
-    <!-- ══════════════════════════════════════════════════════════
-     FOOTER
-     ══════════════════════════════════════════════════════════ -->
-    <footer>
-        <div class="schwwaaa-footer" aria-label="schwwaaa footer logo">
-            <!-- <div class="foot-hearts">✦ ⛓ ✦</div> -->
-            <!-- <div class="foot-line"><strong>TURRRBO</strong> — a stylegan instrument. Built with StyleGAN2-ADA-PyTorch. Weights courtesy of NVIDIA Research, non-commercial license.</div>
-            <div class="foot-line">No servers were harmed in the making of this image, because there are no servers.</div> -->
-            <div class="foot-line" style="margin-top: 14px;"><a href="docs.html" class="docs-link">✎ read the docs</a></div>
-    <br/>
-    <br/>
-            <a class="schwwaaa-footer-logo" href="https://linktr.ee/schwwaaa" target="_blank" rel="noopener noreferrer">
-        <img class="schwwaaa-footer-image" src="assets/schwwaaa-logo.png" alt="schwwaaa">
-    </a>
-        </div>
-    </footer>
-
-    <script>
-        // Duplicate the ticker content once so the marquee loops seamlessly.
-        (function() {
-            var track = document.getElementById('ticker-track');
-            if (track) {
-                track.innerHTML += track.innerHTML;
-            }
-        })();
-
-        // Hero carousel — auto-advances every INTERVAL_MS, pauses on hover,
-        // dots are clickable, respects prefers-reduced-motion.
-        (function() {
-            var root = document.getElementById('hero-carousel');
-            if (!root) return;
-
-            var INTERVAL_MS = 4000; // ← change this to speed up/slow down the carousel
-
-            var slides = Array.prototype.slice.call(root.querySelectorAll('.carousel-slide'));
-            var dots = Array.prototype.slice.call(root.querySelectorAll('.carousel-dot'));
-            if (slides.length !== dots.length) {
-                console.warn('[hero-carousel] slide count (' + slides.length + ') does not match dot count (' + dots.length + ') — check the dots are nested inside #hero-carousel and counts match.');
-            }
-            var current = 0;
-            var timer = null;
-            var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-            function show(index) {
-                if (!slides[current] || !dots[current]) return;
-                slides[current].classList.remove('is-active');
-                dots[current].classList.remove('is-active');
-                current = (index + slides.length) % slides.length;
-                if (!slides[current] || !dots[current]) return;
-                slides[current].classList.add('is-active');
-                dots[current].classList.add('is-active');
-            }
-
-            function next() {
-                show(current + 1);
-            }
-
-            function start() {
-                if (reduceMotion || slides.length < 2) return;
-                stop();
-                timer = setInterval(next, INTERVAL_MS);
-            }
-
-            function stop() {
-                if (timer) {
-                    clearInterval(timer);
-                    timer = null;
-                }
-            }
-
-            dots.forEach(function(dot, i) {
-                dot.addEventListener('click', function() {
-                    show(i);
-                    start(); // reset the timer on manual navigation
-                });
-            });
-
-            root.addEventListener('mouseenter', stop);
-            root.addEventListener('mouseleave', start);
-
-            start();
-        })();
-    </script>
-
+<footer class="foot">
+<div class="says" style="flex-direction:row-reverse"><p style="border-radius:20px 20px 20px 4px"><strong>Certainly!</strong> I don't exist. TURRRBO made me, and it made the frames and eyeballs on this page too.</p><img src="assets/gui/assistant.jpg" alt="A generated man whose left eye has been smoothed over" loading="lazy"></div>
+<a class="go foot__go" href="https://schwwaaa.gumroad.com/l/turrrbo" style="background-image:url(assets/gui/go3.jpg)"><span>Download free</span></a>
+<nav class="pills" aria-label="Footer"><a class="pill" href="docs.html">Docs</a><a class="pill" href="https://github.com/schwwaaa/TURRRBO">GitHub</a><a class="pill" href="https://linktr.ee/schwwaaa">Made by schwwaaa</a></nav>
+</footer>
+</div>
+<dialog id="big" aria-label="Image"><div class="meat meat--chrome"><img src="assets/gui/go0.jpg" alt=""><div class="dialog__bar"><p></p><button type="button" class="pill">Close</button></div></div></dialog>
+<script src="assets/slop.js" defer></script>
 </body>
-
 </html>
