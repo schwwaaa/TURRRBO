@@ -52,6 +52,14 @@ jobs:
       - name: Build the Windows installer
         if: matrix.name == 'Windows'
         run: npx tauri build --bundles nsis
+      - name: Install it and try it
+        run: bash scripts/try_installer.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Screenshot-${{ matrix.name }}
+          path: screenshot.png
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
         with:
           name: TURRRBO-${{ matrix.name }}
