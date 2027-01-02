@@ -235,3 +235,7 @@ kbd { display: inline-block; min-width: 30px; padding: 2px 8px; text-align: cent
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { transition: none !important; animation: none !important; } }
 
 .sheet div + p, .sheet div + ul, .sheet .pano + p { margin-top: 18px; }
+
+.intro { margin-bottom: 34px; }
+.intro h1 { font-size: clamp(34px, 4.6vw, 54px); margin-bottom: 12px; }
+.sheet .intro + section { padding-top: 30px; border-top: 3px solid var(--blush); }

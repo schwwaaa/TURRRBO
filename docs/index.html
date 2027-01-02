@@ -3,15 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TURRRBO: free slop, made on your own Mac</title>
-<meta name="description" content="A free Mac app that pulls strange pictures out of 11 StyleGAN2 models. No account, no subscription, no cloud.">
-<meta property="og:title" content="TURRRBO: free slop, made on your own Mac">
-<meta property="og:description" content="A free Mac app that pulls strange pictures out of 11 StyleGAN2 models. No account, no subscription, no cloud.">
+<title>TURRRBO: free offline AI image generator for Mac</title>
+<meta name="description" content="Make glitch art, strange faces and collage material with 11 StyleGAN2 models. TURRRBO is a free AI image generator for Mac that works offline. No account, no code.">
+<link rel="canonical" href="https://turrrbo.schwwaaa.net/">
+<meta property="og:url" content="https://turrrbo.schwwaaa.net/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="TURRRBO">
+<meta property="og:title" content="TURRRBO: free offline AI image generator for Mac">
+<meta property="og:description" content="Make glitch art, strange faces and collage material with 11 StyleGAN2 models. TURRRBO is a free AI image generator for Mac that works offline. No account, no code.">
 <meta property="og:image" content="https://turrrbo.schwwaaa.net/assets/docs/card.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The dripping TURRRBO logo beside a generated oil portrait with two mirrored halves">
+<meta name="theme-color" content="#FFD3E4">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/gui/favicon.png" type="image/png">
 <link rel="preload" href="assets/fonts/rubik-wet-paint.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/slop.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "SoftwareApplication", "@id": "https://turrrbo.schwwaaa.net/#app", "name": "TURRRBO", "url": "https://turrrbo.schwwaaa.net/", "description": "Make glitch art, strange faces and collage material with 11 StyleGAN2 models. TURRRBO is a free AI image generator for Mac that works offline. No account, no code.", "applicationCategory": "MultimediaApplication", "operatingSystem": "macOS 12 or later", "processorRequirements": "Apple Silicon (M1 or newer)", "memoryRequirements": "8 GB", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "image": "https://turrrbo.schwwaaa.net/assets/docs/card.jpg", "screenshot": "https://turrrbo.schwwaaa.net/assets/shots/break.webp", "softwareHelp": {"@type": "CreativeWork", "url": "https://turrrbo.schwwaaa.net/docs.html"}, "author": {"@type": "Organization", "name": "schwwaaa", "url": "https://schwwaaa.net"}, "sameAs": "https://github.com/schwwaaa/TURRRBO", "featureList": ["Generate images with 11 StyleGAN2 models", "Network bending and glitch effects", "Text prompts with CLIP", "Style mixing between seeds", "Model grafting", "Cutouts with transparent backgrounds", "Wide, tall and panoramic images", "Works offline"]}, {"@type": "WebSite", "name": "TURRRBO", "url": "https://turrrbo.schwwaaa.net/"}]}</script>
 </head>
 <body>
 <div class="page">
@@ -24,8 +33,8 @@
 <section class="hero" id="get">
 <div class="meat meat--tiger"><div class="pad hero__text">
 <h1>Free slop, made on your own Mac</h1>
-<p>TURRRBO is a Mac app that pulls strange pictures out of 11 StyleGAN2 models. Pick a model, push it too far, and keep what falls out.</p>
-<p>It runs on your machine. There is no account, no subscription and no cloud.</p>
+<p>TURRRBO is a free AI image generator for Mac, built for glitch art and collage. It pulls strange pictures out of 11 StyleGAN2 models. Pick one, push it too far, and keep what falls out.</p>
+<p>It works offline on your own machine, with no account, no subscription and no code.</p>
 <div class="hero__get">
 <a class="go" href="https://schwwaaa.gumroad.com/l/turrrbo" style="background-image:url(assets/gui/go1.jpg)"><span>Download free</span></a>
 <p class="note">For Apple Silicon Macs (M1 or newer), macOS 12 or later. <a href="#need">What it needs</a></p>
@@ -61,35 +70,35 @@
 </section>
 
 <section class="part meat meat--tissue"><div class="pad">
-<div class="part__head"><h2>What falls out</h2><p>Every one of these came straight out of the app. Click one to see it bigger.</p></div>
-<div class="wall"><button type="button" class=big aria-label="Enlarge: Synthetic Portraits, seed 4, invert"><img class="blob" loading="lazy" src="assets/demo/wall-ffhq_1024-4-invert.webp" alt="Synthetic Portraits, seed 4, invert"></button>
-<button type="button" aria-label="Enlarge: Automotive Drift, seed 1, mirror"><img class="blob" loading="lazy" src="assets/demo/wall-lsun_cars_512-1-mirror.webp" alt="Automotive Drift, seed 1, mirror"></button>
-<button type="button" aria-label="Enlarge: Animal Forms, seed 6, rotate"><img class="blob" loading="lazy" src="assets/demo/wall-afhq_cats_512-6-rotate.webp" alt="Animal Forms, seed 6, rotate"></button>
-<button type="button" aria-label="Enlarge: Museum Wreckage, seed 8, invert"><img class="blob" loading="lazy" src="assets/demo/wall-metfaces_1024-8-invert.webp" alt="Museum Wreckage, seed 8, invert"></button>
-<button type="button" aria-label="Enlarge: Haunted Schematics, seed 3, rotate"><img class="blob" loading="lazy" src="assets/demo/wall-lsun_churches_256-3-rotate.webp" alt="Haunted Schematics, seed 3, rotate"></button>
-<button type="button" class=big aria-label="Enlarge: Feral Composite, seed 6, mirror"><img class="blob" loading="lazy" src="assets/demo/wall-afhq_wild_512-6-mirror.webp" alt="Feral Composite, seed 6, mirror"></button>
-<button type="button" aria-label="Enlarge: Forgery Wing, seed 3, mirror"><img class="blob" loading="lazy" src="assets/demo/wall-wikiart_1024-3-mirror.webp" alt="Forgery Wing, seed 3, mirror"></button>
-<button type="button" aria-label="Enlarge: Cluster Dread, seed 6, mirror"><img class="blob" loading="lazy" src="assets/demo/wall-brecahad_512-6-mirror.webp" alt="Cluster Dread, seed 6, mirror"></button>
-<button type="button" aria-label="Enlarge: Glue Factory, seed 3, mirror"><img class="blob" loading="lazy" src="assets/demo/wall-lsun_horse_256-3-mirror.webp" alt="Glue Factory, seed 3, mirror"></button>
-<button type="button" aria-label="Enlarge: Automotive Drift, seed 5, invert"><img class="blob" loading="lazy" src="assets/demo/wall-lsun_cars_512-5-invert.webp" alt="Automotive Drift, seed 5, invert"></button>
-<button type="button" aria-label="Enlarge: Feral Composite, seed 8, invert"><img class="blob" loading="lazy" src="assets/demo/wall-afhq_wild_512-8-invert.webp" alt="Feral Composite, seed 8, invert"></button>
-<button type="button" aria-label="Enlarge: Phantom Atlas, seed 3, rotate"><img class="blob" loading="lazy" src="assets/demo/wall-maps_1024-3-rotate.webp" alt="Phantom Atlas, seed 3, rotate"></button>
-<button type="button" class=big aria-label="Enlarge: Museum Wreckage, seed 5, mirror"><img class="blob" loading="lazy" src="assets/demo/wall-metfaces_1024-5-mirror.webp" alt="Museum Wreckage, seed 5, mirror"></button>
-<button type="button" aria-label="Enlarge: Synthetic Portraits, seed 2, mirror"><img class="blob" loading="lazy" src="assets/demo/wall-ffhq_1024-2-mirror.webp" alt="Synthetic Portraits, seed 2, mirror"></button>
-<button type="button" aria-label="Enlarge: Glue Factory, seed 8, rotate"><img class="blob" loading="lazy" src="assets/demo/wall-lsun_horse_256-8-rotate.webp" alt="Glue Factory, seed 8, rotate"></button>
-<button type="button" aria-label="Enlarge: Haunted Schematics, seed 1, mirror"><img class="blob" loading="lazy" src="assets/demo/wall-lsun_churches_256-1-mirror.webp" alt="Haunted Schematics, seed 1, mirror"></button>
-<button type="button" aria-label="Enlarge: Animal Forms, seed 5, mirror"><img class="blob" loading="lazy" src="assets/demo/wall-afhq_cats_512-5-mirror.webp" alt="Animal Forms, seed 5, mirror"></button>
-<button type="button" aria-label="Enlarge: Forgery Wing, seed 7, rotate"><img class="blob" loading="lazy" src="assets/demo/wall-wikiart_1024-7-rotate.webp" alt="Forgery Wing, seed 7, rotate"></button>
-<button type="button" class=big aria-label="Enlarge: Automotive Drift, seed 2, rotate"><img class="blob" loading="lazy" src="assets/demo/wall-lsun_cars_512-2-rotate.webp" alt="Automotive Drift, seed 2, rotate"></button>
-<button type="button" aria-label="Enlarge: Phantom Atlas, seed 8, mirror"><img class="blob" loading="lazy" src="assets/demo/wall-maps_1024-8-mirror.webp" alt="Phantom Atlas, seed 8, mirror"></button>
-<button type="button" aria-label="Enlarge: Synthetic Portraits, seed 7, invert"><img class="blob" loading="lazy" src="assets/demo/wall-ffhq_1024-7-invert.webp" alt="Synthetic Portraits, seed 7, invert"></button>
-<button type="button" aria-label="Enlarge: Cluster Dread, seed 1, mirror"><img class="blob" loading="lazy" src="assets/demo/wall-brecahad_512-1-mirror.webp" alt="Cluster Dread, seed 1, mirror"></button>
-<button type="button" aria-label="Enlarge: Forgery Wing, seed 5, mirror"><img class="blob" loading="lazy" src="assets/demo/wall-wikiart_1024-5-mirror.webp" alt="Forgery Wing, seed 5, mirror"></button>
-<button type="button" aria-label="Enlarge: Museum Wreckage, seed 2, rotate"><img class="blob" loading="lazy" src="assets/demo/wall-metfaces_1024-2-rotate.webp" alt="Museum Wreckage, seed 2, rotate"></button>
-<button type="button" aria-label="Enlarge: Glue Factory, seed 7, mirror"><img class="blob" loading="lazy" src="assets/demo/wall-lsun_horse_256-7-mirror.webp" alt="Glue Factory, seed 7, mirror"></button>
-<button type="button" aria-label="Enlarge: Feral Composite, seed 2, mirror"><img class="blob" loading="lazy" src="assets/demo/wall-afhq_wild_512-2-mirror.webp" alt="Feral Composite, seed 2, mirror"></button>
-<button type="button" aria-label="Enlarge: Haunted Schematics, seed 2, invert"><img class="blob" loading="lazy" src="assets/demo/wall-lsun_churches_256-2-invert.webp" alt="Haunted Schematics, seed 2, invert"></button>
-<button type="button" aria-label="Enlarge: Animal Forms, seed 1, invert"><img class="blob" loading="lazy" src="assets/demo/wall-afhq_cats_512-1-invert.webp" alt="Animal Forms, seed 1, invert"></button>
+<div class="part__head"><h2>What falls out</h2><p>Faces, animals, cars, churches, paintings and maps that don't exist. Every one of these AI images came straight out of the app. Click one to see it bigger.</p></div>
+<div class="wall"><button type="button" class=big aria-label="Enlarge: AI-generated face: Synthetic Portraits, seed 4, invert"><img class="blob" loading="lazy" src="assets/demo/wall-ffhq_1024-4-invert.webp" alt="AI-generated face: Synthetic Portraits, seed 4, invert"></button>
+<button type="button" aria-label="Enlarge: AI-generated car: Automotive Drift, seed 1, mirror"><img class="blob" loading="lazy" src="assets/demo/wall-lsun_cars_512-1-mirror.webp" alt="AI-generated car: Automotive Drift, seed 1, mirror"></button>
+<button type="button" aria-label="Enlarge: AI-generated cat: Animal Forms, seed 6, rotate"><img class="blob" loading="lazy" src="assets/demo/wall-afhq_cats_512-6-rotate.webp" alt="AI-generated cat: Animal Forms, seed 6, rotate"></button>
+<button type="button" aria-label="Enlarge: AI-generated portrait painting: Museum Wreckage, seed 8, invert"><img class="blob" loading="lazy" src="assets/demo/wall-metfaces_1024-8-invert.webp" alt="AI-generated portrait painting: Museum Wreckage, seed 8, invert"></button>
+<button type="button" aria-label="Enlarge: AI-generated church: Haunted Schematics, seed 3, rotate"><img class="blob" loading="lazy" src="assets/demo/wall-lsun_churches_256-3-rotate.webp" alt="AI-generated church: Haunted Schematics, seed 3, rotate"></button>
+<button type="button" class=big aria-label="Enlarge: AI-generated wild animal: Feral Composite, seed 6, mirror"><img class="blob" loading="lazy" src="assets/demo/wall-afhq_wild_512-6-mirror.webp" alt="AI-generated wild animal: Feral Composite, seed 6, mirror"></button>
+<button type="button" aria-label="Enlarge: AI-generated painting: Forgery Wing, seed 3, mirror"><img class="blob" loading="lazy" src="assets/demo/wall-wikiart_1024-3-mirror.webp" alt="AI-generated painting: Forgery Wing, seed 3, mirror"></button>
+<button type="button" aria-label="Enlarge: AI-generated tissue slide: Cluster Dread, seed 6, mirror"><img class="blob" loading="lazy" src="assets/demo/wall-brecahad_512-6-mirror.webp" alt="AI-generated tissue slide: Cluster Dread, seed 6, mirror"></button>
+<button type="button" aria-label="Enlarge: AI-generated horse: Glue Factory, seed 3, mirror"><img class="blob" loading="lazy" src="assets/demo/wall-lsun_horse_256-3-mirror.webp" alt="AI-generated horse: Glue Factory, seed 3, mirror"></button>
+<button type="button" aria-label="Enlarge: AI-generated car: Automotive Drift, seed 5, invert"><img class="blob" loading="lazy" src="assets/demo/wall-lsun_cars_512-5-invert.webp" alt="AI-generated car: Automotive Drift, seed 5, invert"></button>
+<button type="button" aria-label="Enlarge: AI-generated wild animal: Feral Composite, seed 8, invert"><img class="blob" loading="lazy" src="assets/demo/wall-afhq_wild_512-8-invert.webp" alt="AI-generated wild animal: Feral Composite, seed 8, invert"></button>
+<button type="button" aria-label="Enlarge: AI-generated map: Phantom Atlas, seed 3, rotate"><img class="blob" loading="lazy" src="assets/demo/wall-maps_1024-3-rotate.webp" alt="AI-generated map: Phantom Atlas, seed 3, rotate"></button>
+<button type="button" class=big aria-label="Enlarge: AI-generated portrait painting: Museum Wreckage, seed 5, mirror"><img class="blob" loading="lazy" src="assets/demo/wall-metfaces_1024-5-mirror.webp" alt="AI-generated portrait painting: Museum Wreckage, seed 5, mirror"></button>
+<button type="button" aria-label="Enlarge: AI-generated face: Synthetic Portraits, seed 2, mirror"><img class="blob" loading="lazy" src="assets/demo/wall-ffhq_1024-2-mirror.webp" alt="AI-generated face: Synthetic Portraits, seed 2, mirror"></button>
+<button type="button" aria-label="Enlarge: AI-generated horse: Glue Factory, seed 8, rotate"><img class="blob" loading="lazy" src="assets/demo/wall-lsun_horse_256-8-rotate.webp" alt="AI-generated horse: Glue Factory, seed 8, rotate"></button>
+<button type="button" aria-label="Enlarge: AI-generated church: Haunted Schematics, seed 1, mirror"><img class="blob" loading="lazy" src="assets/demo/wall-lsun_churches_256-1-mirror.webp" alt="AI-generated church: Haunted Schematics, seed 1, mirror"></button>
+<button type="button" aria-label="Enlarge: AI-generated cat: Animal Forms, seed 5, mirror"><img class="blob" loading="lazy" src="assets/demo/wall-afhq_cats_512-5-mirror.webp" alt="AI-generated cat: Animal Forms, seed 5, mirror"></button>
+<button type="button" aria-label="Enlarge: AI-generated painting: Forgery Wing, seed 7, rotate"><img class="blob" loading="lazy" src="assets/demo/wall-wikiart_1024-7-rotate.webp" alt="AI-generated painting: Forgery Wing, seed 7, rotate"></button>
+<button type="button" class=big aria-label="Enlarge: AI-generated car: Automotive Drift, seed 2, rotate"><img class="blob" loading="lazy" src="assets/demo/wall-lsun_cars_512-2-rotate.webp" alt="AI-generated car: Automotive Drift, seed 2, rotate"></button>
+<button type="button" aria-label="Enlarge: AI-generated map: Phantom Atlas, seed 8, mirror"><img class="blob" loading="lazy" src="assets/demo/wall-maps_1024-8-mirror.webp" alt="AI-generated map: Phantom Atlas, seed 8, mirror"></button>
+<button type="button" aria-label="Enlarge: AI-generated face: Synthetic Portraits, seed 7, invert"><img class="blob" loading="lazy" src="assets/demo/wall-ffhq_1024-7-invert.webp" alt="AI-generated face: Synthetic Portraits, seed 7, invert"></button>
+<button type="button" aria-label="Enlarge: AI-generated tissue slide: Cluster Dread, seed 1, mirror"><img class="blob" loading="lazy" src="assets/demo/wall-brecahad_512-1-mirror.webp" alt="AI-generated tissue slide: Cluster Dread, seed 1, mirror"></button>
+<button type="button" aria-label="Enlarge: AI-generated painting: Forgery Wing, seed 5, mirror"><img class="blob" loading="lazy" src="assets/demo/wall-wikiart_1024-5-mirror.webp" alt="AI-generated painting: Forgery Wing, seed 5, mirror"></button>
+<button type="button" aria-label="Enlarge: AI-generated portrait painting: Museum Wreckage, seed 2, rotate"><img class="blob" loading="lazy" src="assets/demo/wall-metfaces_1024-2-rotate.webp" alt="AI-generated portrait painting: Museum Wreckage, seed 2, rotate"></button>
+<button type="button" aria-label="Enlarge: AI-generated horse: Glue Factory, seed 7, mirror"><img class="blob" loading="lazy" src="assets/demo/wall-lsun_horse_256-7-mirror.webp" alt="AI-generated horse: Glue Factory, seed 7, mirror"></button>
+<button type="button" aria-label="Enlarge: AI-generated wild animal: Feral Composite, seed 2, mirror"><img class="blob" loading="lazy" src="assets/demo/wall-afhq_wild_512-2-mirror.webp" alt="AI-generated wild animal: Feral Composite, seed 2, mirror"></button>
+<button type="button" aria-label="Enlarge: AI-generated church: Haunted Schematics, seed 2, invert"><img class="blob" loading="lazy" src="assets/demo/wall-lsun_churches_256-2-invert.webp" alt="AI-generated church: Haunted Schematics, seed 2, invert"></button>
+<button type="button" aria-label="Enlarge: AI-generated cat: Animal Forms, seed 1, invert"><img class="blob" loading="lazy" src="assets/demo/wall-afhq_cats_512-1-invert.webp" alt="AI-generated cat: Animal Forms, seed 1, invert"></button>
 </div>
 </div></section>
 
@@ -97,7 +106,7 @@
 <div class="trio">
 <div class="meat meat--hair"><div class="pad">
 <div class="part__tab"><img src="assets/gui/mouth.png" alt=""><h2>Say something to it</h2></div>
-<p style="max-width:46em;margin-top:10px">TURRRBO doesn't draw whatever you ask for. A cat model only knows cats. What your words do is drag the picture it was already making toward a color, a material or a mood. Each pair is the same seed, before and after.</p>
+<p style="max-width:46em;margin-top:10px">This isn't a text-to-image generator that draws whatever you ask for. A cat model only knows cats. What your words do is drag the picture it was already making toward a color, a material or a mood. Each pair is the same seed, before and after.</p>
 <div class="pairs"><figure class="pair"><div class="pair__pics"><img class="blob" loading="lazy" src="assets/demo/say-church-before.webp" alt="A church before"><img class="blob" loading="lazy" src="assets/demo/say-church-neon.webp" alt="A church after: neon lights at night"></div><figcaption><span class="said">neon lights at night</span></figcaption></figure><figure class="pair"><div class="pair__pics"><img class="blob" loading="lazy" src="assets/demo/say-wild-before.webp" alt="A wild animal before"><img class="blob" loading="lazy" src="assets/demo/say-wild-blue.webp" alt="A wild animal after: blue ice"></div><figcaption><span class="said">blue ice</span></figcaption></figure><figure class="pair"><div class="pair__pics"><img class="blob" loading="lazy" src="assets/demo/say-car-before.webp" alt="A car before"><img class="blob" loading="lazy" src="assets/demo/say-car-pink.webp" alt="A car after: bubblegum pink fur"></div><figcaption><span class="said">bubblegum pink fur</span></figcaption></figure></div>
 </div></div>
 <div class="meat meat--tiger"><div class="pad">
@@ -113,7 +122,7 @@
 </div></div>
 <div class="meat meat--tiger"><div class="pad">
 <div class="part__tab"><img src="assets/gui/wrong.png" alt=""><h2>Then hurt it</h2></div>
-<p style="margin-top:10px">A bend damages the picture halfway through drawing and lets the network finish it. Do it early and the layout falls apart. Do it late and only the skin goes.</p>
+<p style="margin-top:10px">This is glitch art from the inside, also called network bending. A bend damages the picture halfway through drawing and lets the network finish it. Do it early and the layout falls apart. Do it late and only the skin goes.</p>
 <div data-strip="bend">
 <img class="stage" src="assets/demo/bend-invert-4.webp" alt="" width="512" height="512" loading="lazy">
 <label class="slider"><span class="slider__name">Where</span><output>128</output>

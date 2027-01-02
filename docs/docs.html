@@ -3,15 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TURRRBO docs</title>
-<meta name="description" content="How every part of TURRRBO works, with real pictures from the app.">
-<meta property="og:title" content="TURRRBO docs">
-<meta property="og:description" content="How every part of TURRRBO works, with real pictures from the app.">
+<title>How to make glitch art with StyleGAN2 on a Mac | TURRRBO docs</title>
+<meta name="description" content="How to use TURRRBO, step by step: StyleGAN2 seeds, truncation, style mixing, network bending, model grafting, text prompts and cutouts, with real example images.">
+<link rel="canonical" href="https://turrrbo.schwwaaa.net/docs.html">
+<meta property="og:url" content="https://turrrbo.schwwaaa.net/docs.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="TURRRBO">
+<meta property="og:title" content="How to make glitch art with StyleGAN2 on a Mac | TURRRBO docs">
+<meta property="og:description" content="How to use TURRRBO, step by step: StyleGAN2 seeds, truncation, style mixing, network bending, model grafting, text prompts and cutouts, with real example images.">
 <meta property="og:image" content="https://turrrbo.schwwaaa.net/assets/docs/card.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The dripping TURRRBO logo beside a generated oil portrait with two mirrored halves">
+<meta name="theme-color" content="#FFD3E4">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/gui/favicon.png" type="image/png">
 <link rel="preload" href="assets/fonts/rubik-wet-paint.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/slop.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "How to make glitch art with StyleGAN2 on a Mac", "description": "How to use TURRRBO, step by step: StyleGAN2 seeds, truncation, style mixing, network bending, model grafting, text prompts and cutouts, with real example images.", "url": "https://turrrbo.schwwaaa.net/docs.html", "image": "https://turrrbo.schwwaaa.net/assets/docs/card.jpg", "author": {"@type": "Organization", "name": "schwwaaa", "url": "https://schwwaaa.net"}, "about": {"@type": "SoftwareApplication", "name": "TURRRBO", "url": "https://turrrbo.schwwaaa.net/", "applicationCategory": "MultimediaApplication", "operatingSystem": "macOS 12 or later", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}}</script>
 </head>
 <body>
 <div class="page">
@@ -21,7 +30,7 @@
 <div class="docs">
 <aside class="meat meat--tiger docs__nav"><details open><summary>Contents</summary><nav aria-label="Contents"><b>Start</b><a href="#install">Install it</a><a href="#first">Your first image</a><a href="#window">The window</a><b>Heads</b><a href="#heads">All eleven</a><a href="#own">Add your own</a><b>Words</b><a href="#words">Say something to it</a><a href="#templates">Templates</a><a href="#routes">Style routes</a><b>Shape</b><a href="#psi">How wrong (ψ)</a><a href="#split">Wrong in two places</a><a href="#cousins">Make cousins</a><a href="#mix">Add someone else</a><a href="#layers">Layers</a><a href="#canvas">Canvas</a><b>Break</b><a href="#bend">Hurt it</a><a href="#graft">Graft a head</a><a href="#noise">Texture</a><a href="#contrast">Overcook</a><a href="#hallucinate">Hallucinate</a><b>Keep</b><a href="#cutouts">Cutouts</a><a href="#files">Your files</a><a href="#keys">Shortcuts</a><b>Under the skin</b><a href="#how">How it works</a><a href="#source">Build it yourself</a><a href="#trouble">When it breaks</a><a href="#licenses">Licenses</a></nav></details></aside>
 <main>
-<div class="meat meat--hair sheet"><div class="pad"><section id="install"><h2>Install it</h2>
+<div class="meat meat--hair sheet"><div class="pad"><div class="intro"><h1>How to break a neural network</h1><p>TURRRBO makes glitch art with StyleGAN2 on your Mac, without any code. This page explains every control, with example images made in the app.</p></div><section id="install"><h2>Install it</h2>
 <p>TURRRBO runs on Apple Silicon Macs (M1 or newer) with macOS 12 or later. It doesn't run on Intel Macs, because the version of PyTorch it uses isn't made for them.</p>
 <ol class="steps"><li><p>Open the download and drag TURRRBO into your Applications folder.</p></li>
 <li><p>Open it. If macOS says it can't check the app, open <b>System Settings</b>, go to <b>Privacy &amp; Security</b>, scroll down and press <b>Open Anyway</b>.</p></li>
@@ -86,7 +95,7 @@
 <ul><li><b>Grow</b> makes the head improvise. New people, towers and trees appear that weren't in the square.</li><li><b>Repeat</b> puts the same thing there again, fused at the seam.</li><li><b>Pull</b> drags one subject out to fit.</li></ul>
 <img class="pano" src="assets/docs/pano-wiki.webp" alt="A painted landscape three times as wide as it is tall" loading="lazy" width="1400" height="467">
 <p>Maps, tissue and landscapes make good backgrounds. A panorama from a 1024px head is 3072 pixels wide, and takes about three times as long.</p></section></div></div>
-<div class="meat meat--hair sheet"><div class="pad"><section id="bend"><h2>Hurt it</h2><p>A bend damages the picture halfway through drawing. The network then finishes the job as if nothing happened, so it heals in strange ways.</p>
+<div class="meat meat--hair sheet"><div class="pad"><section id="bend"><h2>Hurt it</h2><p>This is network bending. A bend damages the picture halfway through drawing. The network then finishes the job as if nothing happened, so it heals in strange ways.</p>
 <div class="tablewrap"><table><tr><th>Bend</th><th>What it does</th></tr><tr><td>Invert</td><td>Flips some of the signals to their negative. Painted masks, burnt metal.</td></tr><tr><td>Rotate</td><td>Turns some of the signals sideways. Faces slide off heads.</td></tr><tr><td>Mirror</td><td>Folds some of the signals down the middle. Two-fronted cars, winking tigers.</td></tr><tr><td>Stretch</td><td>Pulls the middle out to the full height. Long faces.</td></tr><tr><td>Shift</td><td>Slides them halfway across, so the right side comes back in on the left.</td></tr><tr><td>Smear</td><td>Drags one column across the whole picture.</td></tr></table></div>
 <p><b>Where</b> is when it happens, as the size of the picture at that moment. Small numbers wreck the layout, big ones only the surface. <b>How much</b> is the share of signals that get bent.</p>
 <div style="max-width:560px"><div data-strip="bend">
@@ -97,7 +106,7 @@
 <div class="pills" role="group" aria-label="Picture"><button type="button" class="pill" data-row="invert" aria-pressed="true">Invert</button><button type="button" class="pill" data-row="rotate" aria-pressed="false">Rotate</button><button type="button" class="pill" data-row="mirror" aria-pressed="false">Mirror</button><button type="button" class="pill" data-row="stretch" aria-pressed="false">Stretch</button><button type="button" class="pill" data-row="shift" aria-pressed="false">Shift</button><button type="button" class="pill" data-row="smear" aria-pressed="false">Smear</button></div>
 </div></div>
 <p><b>Hurt it a second time</b> adds another bend on top, with its own place and strength.</p>
-<div class="row" style="--n:3"><figure><img loading="lazy" src="assets/docs/stack-1.webp" alt="Mirror at 16"><figcaption><b>Mirror at 16</b></figcaption></figure><figure><img loading="lazy" src="assets/docs/stack-2.webp" alt="Smear at 64"><figcaption><b>Smear at 64</b></figcaption></figure><figure><img loading="lazy" src="assets/docs/stack-3.webp" alt="Both"><figcaption><b>Both</b></figcaption></figure></div></section><section id="graft"><h2>Graft a head</h2><p>Every head draws in the same order, from big shapes to fine detail. So you can stop one partway through and let another one finish. Pick the second head under <b>Graft a head</b>, and choose the size where it takes over. You need at least two heads downloaded.</p>
+<div class="row" style="--n:3"><figure><img loading="lazy" src="assets/docs/stack-1.webp" alt="Mirror at 16"><figcaption><b>Mirror at 16</b></figcaption></figure><figure><img loading="lazy" src="assets/docs/stack-2.webp" alt="Smear at 64"><figcaption><b>Smear at 64</b></figcaption></figure><figure><img loading="lazy" src="assets/docs/stack-3.webp" alt="Both"><figcaption><b>Both</b></figcaption></figure></div></section><section id="graft"><h2>Graft a head</h2><p>Every head draws in the same order, from big shapes to fine detail. So you can stop one partway through and let another one finish. People who work with GANs call this model blending or layer swapping. Pick the second head under <b>Graft a head</b>, and choose the size where it takes over. You need at least two heads downloaded.</p>
 <div style="max-width:560px"><div data-strip="graft">
 <img class="stage" src="assets/demo/graft-face-met-3.webp" alt="" width="512" height="512" loading="lazy">
 <label class="slider"><span class="slider__name">The second head takes over at</span><output>64</output>

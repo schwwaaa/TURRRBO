@@ -6,6 +6,8 @@ This folder is the website, [turrrbo.schwwaaa.net](https://turrrbo.schwwaaa.net)
 |---|---|
 | `index.html` | The home page |
 | `docs.html` | How to use the app, with pictures |
+| `404.html` | What people see at a wrong address |
+| `sitemap.xml`, `robots.txt` | Tell search engines which pages to look at. Update the dates in the sitemap when a page changes |
 | `assets/` | Styles, fonts and pictures for both pages |
 | [BUILDING.md](BUILDING.md) | Make a release build |
 | [ADDING_MODELS.md](ADDING_MODELS.md) | Add a model |
