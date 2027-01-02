@@ -35,7 +35,7 @@
 <p>Press <b>Download free</b> on the home page and type your email. It costs nothing and doesn't ask for a card. You'll get two files: the <code>.dmg</code> is for Mac and the <code>.exe</code> is for Windows.</p>
 <h3>On a Mac</h3>
 <ol class="steps"><li><p>Open the <code>.dmg</code> and drag TURRRBO into your Applications folder.</p></li>
-<li><p>Open it. If macOS says it can't check the app, open <b>System Settings</b>, go to <b>Privacy &amp; Security</b>, scroll down and press <b>Open Anyway</b>.</p></li>
+<li><p>Open it. The first time, macOS says it can't check the app. Press <b>Done</b>, open <b>System Settings</b>, go to <b>Privacy &amp; Security</b>, scroll down and press <b>Open Anyway</b>. You only do this once.</p></li>
 <li><p>Wait for the assistant to say it's ready. The first start is the slowest, because the app is unpacking itself.</p></li></ol>
 <h3>On Windows</h3>
 <ol class="steps"><li><p>Open the <code>.exe</code>. If a blue window says Windows protected your PC, click <b>More info</b>, then <b>Run anyway</b>.</p></li>
@@ -156,7 +156,7 @@ npm run check
 npm run tauri:dev</code></pre>
 <p><code>setup</code> installs everything and ends with “Setup done.” <code>check</code> tests the backend and ends with “All 45 checks passed.” <code>tauri:dev</code> opens the app.</p>
 <p>To make the installer, run <code>npm run tauri:build</code> and then <code>npm run make:dmg</code>. More in <a href="https://github.com/schwwaaa/TURRRBO/blob/main/docs/BUILDING.md">BUILDING.md</a>.</p></section><section id="trouble"><h2>When it breaks</h2>
-<h3>macOS won't open the app</h3><p>Open <b>System Settings</b>, then <b>Privacy &amp; Security</b>, and press <b>Open Anyway</b>. If it says TURRRBO is damaged, open Terminal and run this. It removes the mark macOS puts on downloaded files:</p><pre><code>xattr -dr com.apple.quarantine /Applications/TURRRBO.app</code></pre>
+<h3>macOS won't open the app</h3><p>The first time, macOS says it can't check TURRRBO. Press <b>Done</b>, open <b>System Settings</b>, then <b>Privacy &amp; Security</b>, scroll down and press <b>Open Anyway</b>. You only do this once.</p><p>If it says TURRRBO is damaged, you have version 0.1.1 or older. Delete it and download the newest version.</p>
 <h3>Windows won't open the installer</h3><p>If a blue window says Windows protected your PC, click <b>More info</b>, then <b>Run anyway</b>. Windows says this about apps that aren't signed.</p>
 <h3>It stays on “I'm starting the backend”</h3><p>Give the first start a minute. If it's still there, quit and open it again. Another copy of TURRRBO may be running in the background.</p>
 <h3>A download stops</h3><p>Press <b>Continue download</b>. It picks up where it left off. Two heads come from archive.org and one from Google Drive, and those can be slow or limited.</p>
