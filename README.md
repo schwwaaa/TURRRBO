@@ -1,8 +1,8 @@
-<p align="center"><a href="https://turrrbo.schwwaaa.net"><img src="docs/assets/readme/banner.jpg" alt="TURRRBO: free slop, made on your own Mac" width="100%"></a></p>
+<p align="center"><a href="https://turrrbo.schwwaaa.net"><img src="docs/assets/readme/banner.jpg" alt="TURRRBO" width="100%"></a></p>
 
-TURRRBO is a free Mac app that pulls strange pictures out of 11 StyleGAN2 models. Pick a model, push it too far, and keep what falls out. It runs on your own machine, with no account, no subscription and no cloud.
+TURRRBO is a free app for Mac and Windows that pulls strange pictures out of 11 StyleGAN2 models. Pick a model, push it too far, and keep what falls out. It runs on your own machine, with no account, no subscription and no cloud.
 
-<h3 align="center"><a href="https://turrrbo.schwwaaa.net">Download it free</a> &nbsp; <a href="https://turrrbo.schwwaaa.net/docs.html">Read the docs</a></h3>
+<h3 align="center"><a href="https://buy.polar.sh/polar_cl_reZC2UlFoJOXTfiUKhwKDrElePRubAvYX2nhV10PhW2">Download it free</a> &nbsp; <a href="https://turrrbo.schwwaaa.net">See the website</a> &nbsp; <a href="https://turrrbo.schwwaaa.net/docs.html">Read the docs</a></h3>
 
 ![The TURRRBO window](docs/assets/readme/app.jpg)
 
@@ -46,8 +46,8 @@ Eleven images from the app, torn and stacked. Everything you make is saved at fu
 
 ## What it needs
 
-- An Apple Silicon Mac (M1 or newer). Intel Macs won't work.
-- macOS 12 or later
+- A Mac with Apple Silicon (M1 or newer) and macOS 12 or later. Intel Macs won't work.
+- Or a 64-bit PC with Windows 10 or 11. It's slower there, because it uses the processor and not the graphics card.
 - 8 GB of memory, or 16 GB for the 1024px models
 - About 4 GB of space for all 11 models, which you download inside the app
 - Internet for those downloads, and once for the first text prompt. Everything else works offline.
