@@ -77,6 +77,8 @@ npm run tauri:dev
 
 ## Licenses
 
-TURRRBO uses NVIDIA's StyleGAN2-ADA code and eight of NVIDIA's models. Their license is for non-commercial use, meaning research or evaluation, so TURRRBO is free and can't be sold. The licenses of three community models (Forgery Wing, Phantom Atlas and Stain Field) aren't confirmed. Everything else the app uses is listed in [THIRD_PARTY_LICENSES.txt](resources/licenses/THIRD_PARTY_LICENSES.txt).
+TURRRBO is free to use for non-commercial purposes. The terms are in [LICENSE](LICENSE).
+
+It uses NVIDIA's StyleGAN2-ADA code and eight of NVIDIA's models. Their [license](src-tauri/resources/licenses/NVIDIA_STYLEGAN2_ADA_LICENSE.txt) is for non-commercial use, meaning research or evaluation, so TURRRBO can't be sold. The licenses of three community models (Forgery Wing, Phantom Atlas and Stain Field) aren't confirmed. Everything else the app uses is in [THIRD_PARTY_LICENSES.txt](src-tauri/resources/licenses/THIRD_PARTY_LICENSES.txt).
 
 Made by [schwwaaa](https://linktr.ee/schwwaaa).

@@ -112,3 +112,11 @@ The Windows version draws with the processor, not the graphics card. PyTorch's N
 ## Signing
 
 The build isn't signed or notarized. macOS will warn people who download it, and the [docs](https://turrrbo.schwwaaa.net/docs.html#trouble) tell them how to get past that. Removing the warning takes an Apple Developer account.
+
+## After changing a dependency
+
+If you add, remove or update a Python, npm or Rust package, collect the licenses again and commit the file it changes:
+
+```bash
+npm run licenses
+```

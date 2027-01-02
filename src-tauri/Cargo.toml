@@ -3,7 +3,7 @@ name = "turrrbo"
 version = "0.1.0"
 description = "TURRRBO — StyleGAN image instrument for artists"
 authors = ["TURRRBO"]
-license = "UNLICENSED"
+license-file = "../LICENSE"
 repository = ""
 edition = "2021"
 

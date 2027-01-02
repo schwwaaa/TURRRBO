@@ -1,0 +1,32 @@
+TURRRBO License
+
+Copyright (c) 2026-2027 the authors of TURRRBO
+https://github.com/schwwaaa/TURRRBO
+
+1. Using the app. You may download, install and use TURRRBO free of charge, for
+   non-commercial purposes only. You may share the original, unmodified
+   installers free of charge, together with this license and the license files
+   inside them.
+
+2. Using the source code. You may read it, and you may build and change it for
+   your own non-commercial use. All other rights are reserved. Ask first if you
+   want to publish a changed version, use the code in another project, or sell
+   anything that contains it.
+
+3. Other people's work. This license covers only the parts written for TURRRBO.
+   TURRRBO also contains or downloads work by others, and that work stays under
+   its own license:
+
+   - NVIDIA's StyleGAN2-ADA code and models are for non-commercial use only,
+     which NVIDIA defines as research or evaluation. The complete license is in
+     src-tauri/resources/licenses/NVIDIA_STYLEGAN2_ADA_LICENSE.txt
+   - Everything else is listed, with its license, in
+     src-tauri/resources/licenses/THIRD_PARTY_LICENSES.txt
+   - Models you download or add yourself have their own terms. The licenses of
+     Forgery Wing, Phantom Atlas and Stain Field are not confirmed.
+
+   Where this license and one of those disagree about that work, theirs applies.
+
+4. No warranty. TURRRBO is provided "as is", without warranty of any kind,
+   express or implied. The authors are not liable for any claim, damages or
+   other liability arising from TURRRBO or its use.

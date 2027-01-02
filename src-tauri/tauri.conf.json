@@ -65,7 +65,8 @@
       ],
       "resources": [
         "resources/licenses/THIRD_PARTY_LICENSES.txt",
-        "resources/licenses/NVIDIA_STYLEGAN2_ADA_LICENSE.txt"
+        "resources/licenses/NVIDIA_STYLEGAN2_ADA_LICENSE.txt",
+        "../LICENSE"
       ],
       "externalBin": [
         "binaries/turrrbo-backend"

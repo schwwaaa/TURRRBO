@@ -1,6 +1,7 @@
 {
   "name": "turrrbo",
   "version": "0.1.0",
+  "license": "SEE LICENSE IN LICENSE",
   "private": true,
   "scripts": {
     "setup": "bash scripts/setup.sh",
@@ -14,6 +15,7 @@
     "sidecar": "bash scripts/build_sidecar.sh",
     "tauri:build": "npm run sidecar && npx tauri build --bundles app",
     "tauri:build:windows": "npm run sidecar && npx tauri build --bundles nsis",
+    "licenses": "node scripts/python.mjs scripts/licenses.py",
     "release": "node scripts/release.mjs",
     "make:dmg": "APP=\"src-tauri/target/release/bundle/macos/TURRRBO.app\" && DMG=\"src-tauri/target/release/bundle/dmg/TURRRBO_${npm_package_version}.dmg\" && mkdir -p src-tauri/target/release/bundle/dmg && STAGING=$(mktemp -d) && cp -r \"$APP\" \"$STAGING/TURRRBO.app\" && ln -s /Applications \"$STAGING/Applications\" && hdiutil create -volname TURRRBO -srcfolder \"$STAGING\" -ov -format UDZO \"$DMG\" && rm -rf \"$STAGING\" && echo \"Built: $DMG\""
   },
