@@ -21,6 +21,15 @@ code and CLIP. Needs Node, Rust and Python 3.10, 3.11 or 3.12. Ends with `Setup 
 ## Release
 
 ```bash
+npm run release 0.2.0
+```
+
+Use your own version number. GitHub builds and tests the Mac and Windows installers and
+puts them on Polar. Set up Polar once first: see `docs/BUILDING.md`.
+
+## Build the Mac app on this Mac
+
+```bash
 npm run tauri:build
 npm run make:dmg
 ```
