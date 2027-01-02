@@ -51,6 +51,16 @@ People who already have TURRRBO see the new files in their Polar account. If any
 
 Watch it at <https://github.com/schwwaaa/TURRRBO/actions>. If a step is red, open it to read why, fix it, then click **Re-run jobs**, **Re-run failed jobs**.
 
+### Who can release
+
+Only people with write access to `schwwaaa/TURRRBO` on GitHub. Anyone can download or fork the code, but they can't put anything on Polar:
+
+- `npm run release` pushes to GitHub, and GitHub refuses a push from anyone without write access.
+- In a fork, it pushes to that person's own copy. Forks don't get the `POLAR_TOKEN` secret, so the release stops at the first step.
+- A pull request doesn't start a release, and neither does merging one.
+
+So be careful who you give write access to: they can release, and they can change the workflow that uses the token. To see who has it, open <https://github.com/schwwaaa/TURRRBO/settings/access>.
+
 ## Set up Polar, once
 
 **1. Make a token.** In the Polar dashboard: **Settings**, **Access Tokens**, **Create token**.
