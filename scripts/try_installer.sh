@@ -67,6 +67,7 @@ for i in $(seq 15); do up || break; sleep 1; done
 if up; then give_up "the backend kept running after quitting"; fi
 echo "  ok    quitting the app stopped the backend"
 
+rm -f "$log"   # the first start wrote one too
 # Another program has the usual port and never answers. TURRRBO has to start anyway.
 node -e 'require("net").createServer(() => {}).listen(47474, "127.0.0.1")' &
 blocker=$!
