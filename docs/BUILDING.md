@@ -18,7 +18,7 @@ Needs Node, Rust and Python 3.10, 3.11 or 3.12. Ends with `Setup done.`
 npm run tauri:build
 ```
 
-This packs the Python backend into one file, runs the 45 checks on that packed file, and then builds the app. If a check fails, it stops, so a broken backend can't end up in a release.
+This packs the Python backend into one folder, runs the 45 checks on that packed backend, and then builds the app. If a check fails, it stops, so a broken backend can't end up in a release.
 
 **2. Make the installer.**
 

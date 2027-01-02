@@ -72,7 +72,7 @@ jobs:
         run: npx tauri build --bundles app && npm run make:dmg
       - name: Build the Windows installer
         if: matrix.name == 'Windows'
-        run: npx tauri build --bundles nsis
+        run: npx tauri build --bundles nsis --config src-tauri/tauri.windows-installer.conf.json
       - name: Install it and try it
         run: bash scripts/try_installer.sh
       - uses: actions/upload-artifact@v4

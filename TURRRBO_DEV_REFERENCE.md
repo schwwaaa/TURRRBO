@@ -22,7 +22,6 @@ There are two ways to run it, and most confusion comes from mixing them up:
 | After changing Rust | Recompiles by itself | Rebuild |
 | After changing Python | Stop and run it again | Rebuild |
 
-`src-tauri/tauri.dev.conf.json` turns off the packed backend in development, so you don't have to build it first.
 
 ## Where to change things
 

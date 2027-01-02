@@ -8,7 +8,6 @@ use std::sync::Mutex;
 use tauri::Manager;
 
 pub struct AppState {
-    pub sidecar_port: Mutex<u16>,
     pub sidecar_ready: Mutex<bool>,
     /// The backend process started in release builds, so it can be stopped when the app quits.
     pub sidecar_child: Mutex<Option<std::process::Child>>,
@@ -18,7 +17,6 @@ pub struct AppState {
 
 fn main() {
     let state = AppState {
-        sidecar_port: Mutex::new(47474),
         // In dev mode the backend is launched by concurrently — already ready.
         // In release mode we launch it ourselves and wait for health.
         sidecar_ready: Mutex::new(cfg!(debug_assertions)),

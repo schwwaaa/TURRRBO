@@ -12,7 +12,7 @@ export function PreviewPanel() {
     lastResult, previewImagePath, history, generating, generate, exportImage,
     selectedModelId, params, setParam, randomizeSeed,
     batchSize, setBatchSize, stopping, stopBatch,
-    cutout, cutting, toggleCutout,
+    cutout, cutting, toggleCutout, backendStatus,
   } = useGeneratorStore();
 
   const face = useFace(generating);
@@ -38,7 +38,7 @@ export function PreviewPanel() {
           {!previewImagePath && !generating && !failed && (
             <div className="card">
               <img src={wolf} alt="" />
-              <p>{selectedModelId ? "Nothing here yet." : "Download a head first."}</p>
+              <p>{selectedModelId || !backendStatus?.healthy ? "Nothing here yet." : "Download a head first."}</p>
             </div>
           )}
           {!previewImagePath && generating && <div className="card"><img src={face} alt="" className="card__melt" /></div>}

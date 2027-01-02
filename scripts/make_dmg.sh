@@ -11,10 +11,18 @@ APP="src-tauri/target/release/bundle/macos/TURRRBO.app"
 DMG="src-tauri/target/release/bundle/dmg/TURRRBO_$(node -p 'require("./package.json").version').dmg"
 [ -d "$APP" ] || { echo "There is no app yet. Run:  npm run tauri:build"; exit 1; }
 
+[ -x src-tauri/binaries/backend/turrrbo-backend ] || { echo "There is no packed backend. Run:  npm run tauri:build"; exit 1; }
+
+# Copied here and not by Tauri, because Tauri turns links into second copies.
+rm -rf "$APP/Contents/Resources/backend"
+ditto src-tauri/binaries/backend "$APP/Contents/Resources/backend"
+
 echo "Before signing: $(codesign --verify --deep --strict "$APP" 2>&1 | head -n 1 || true)"
 xattr -cr "$APP"
 # The parts inside first, then the app around them.
-codesign --force --sign - "$APP/Contents/MacOS/turrrbo-backend"
+find "$APP/Contents/Resources/backend" -type f \( -name "*.dylib" -o -name "*.so" -o -perm -u+x \) -print0 |
+  while IFS= read -r -d '' f; do if file -b "$f" | grep -q Mach-O; then printf '%s\0' "$f"; fi; done |
+  xargs -0 codesign --force --sign -
 codesign --force --sign - "$APP"
 codesign --verify --deep --strict --verbose=2 "$APP"
 

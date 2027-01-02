@@ -4,6 +4,7 @@ TURRRBO FastAPI sidecar — StyleGAN2 inference API
 """
 
 import argparse
+import faulthandler
 import json
 import os
 import sys
@@ -15,7 +16,13 @@ from typing import List, Optional, Dict, Any, Tuple
 # Windows can't print every character (ψ, emoji in a prompt) and would stop with an error.
 for stream in (sys.stdout, sys.stderr):
     if stream is not None and hasattr(stream, "reconfigure"):
-        stream.reconfigure(encoding="utf-8", errors="replace")
+        stream.reconfigure(encoding="utf-8", errors="replace", line_buffering=True)
+
+# The app keeps this output in backend.log. If starting hangs, the log says where.
+STARTED = time.time()
+if __name__ == "__main__" and sys.stderr is not None:
+    print("[server] loading PyTorch")
+    faulthandler.dump_traceback_later(60, repeat=True)
 
 import torch
 import uvicorn
@@ -337,4 +344,6 @@ if __name__ == "__main__":
     if args.clip_model:
         engine.clip_model = args.clip_model
 
+    print(f"[server] loaded in {time.time() - STARTED:.1f}s")
+    faulthandler.cancel_dump_traceback_later()
     uvicorn.run(app, host=args.host, port=args.port, log_level="info")

@@ -34,9 +34,16 @@ With the built app, start it from Terminal to see its messages:
 /Applications/TURRRBO.app/Contents/MacOS/TURRRBO
 ```
 
-## `resource path binaries/turrrbo-backend-... doesn't exist`
+## The app says the backend didn't start
 
-The packed backend is missing. `npm run tauri:build` makes it, so use that instead of `npx tauri build`.
+Everything the backend says is in `backend.log`. It starts over each time the app opens.
+
+- Mac: `~/Library/Application Support/art.turrrbo.app/backend.log`
+- Windows: `%APPDATA%\art.turrrbo.app\backend.log`
+
+## `There is no packed backend`
+
+`npm run tauri:build` makes it, so use that instead of `npx tauri build`.
 
 ## It works in development but not in the built app
 

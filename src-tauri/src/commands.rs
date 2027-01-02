@@ -1,12 +1,18 @@
 // src-tauri/src/commands.rs
 use serde::{Deserialize, Serialize};
+use std::sync::atomic::{AtomicU16, Ordering};
+use std::time::Duration;
 use tauri::State;
 use crate::AppState;
 
-const API_BASE: &str = "http://127.0.0.1:47474";
+/// Where the backend listens. sidecar.rs changes it if something else has this port.
+pub static PORT: AtomicU16 = AtomicU16::new(47474);
 
-fn client() -> reqwest::Client { reqwest::Client::new() }
-fn api(path: &str) -> String { format!("{}{}", API_BASE, path) }
+/// The backend is on this computer, so a proxy or VPN setting must never apply to it.
+pub fn client() -> reqwest::Client {
+    reqwest::Client::builder().no_proxy().build().unwrap_or_default()
+}
+pub fn api(path: &str) -> String { format!("http://127.0.0.1:{}{}", PORT.load(Ordering::Relaxed), path) }
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -170,7 +176,7 @@ pub async fn save_preset(preset: serde_json::Value) -> Result<serde_json::Value,
 
 #[tauri::command]
 pub async fn get_backend_status(state: State<'_, AppState>) -> Result<BackendStatus, String> {
-    let resp = client().get(api("/health")).send().await.map_err(|e| {
+    let resp = client().get(api("/health")).timeout(Duration::from_secs(5)).send().await.map_err(|e| {
         match state.sidecar_error.lock().unwrap().as_ref() {
             Some(msg) => format!("BACKEND_FAILED:{}", msg),
             None => format!("Request failed: {}", e),

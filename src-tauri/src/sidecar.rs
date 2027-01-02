@@ -1,24 +1,49 @@
 // src-tauri/src/sidecar.rs
-// Launches the bundled Python backend in release mode using std::process::Command.
-// The sidecar binary sits next to the main executable inside the .app bundle.
+// Starts the packed Python backend in release builds and waits until it answers.
 
-use std::time::Duration;
+use std::fs::File;
+use std::net::TcpListener;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::Ordering;
+use std::time::{Duration, Instant};
 use tauri::{AppHandle, Manager};
+use crate::commands::{api, client, PORT};
 use crate::AppState;
 
-const HEALTH_URL: &str = "http://127.0.0.1:47474/health";
-// The first launch is the slowest: macOS checks the new app and the backend
-// unpacks itself. Allow two minutes before giving up.
-const MAX_RETRIES: u32 = 240;
-const RETRY_MS:   u64  = 500;
+// The first start is the slowest, because macOS and Windows check every new file.
+// As long as the backend is running, keep waiting. Only give up after ten minutes.
+const GIVE_UP: Duration = Duration::from_secs(600);
 #[cfg(windows)]
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+const BACKEND: &str = if cfg!(windows) { "turrrbo-backend.exe" } else { "turrrbo-backend" };
+
+/// The usual port, or any free one if another program has it.
+fn free_port(usual: u16) -> Result<u16, String> {
+    TcpListener::bind(("127.0.0.1", usual))
+        .or_else(|_| TcpListener::bind(("127.0.0.1", 0)))
+        .and_then(|l| l.local_addr())
+        .map(|a| a.port())
+        .map_err(|e| format!("No free port: {}", e))
+}
+
+/// In the Mac app: Contents/Resources/backend. On Windows: binaries\backend, next to TURRRBO.exe.
+fn find_backend(app: &AppHandle) -> Result<PathBuf, String> {
+    let resources = app.path_resolver().resource_dir().ok_or("Could not find the app's own files")?;
+    ["backend", "binaries/backend"].iter()
+        .map(|dir| resources.join(dir).join(BACKEND))
+        .find(|p| p.exists())
+        .ok_or_else(|| format!("The backend is missing from {}", resources.display()))
+}
+
+/// The last line the backend wrote, to show the reason in the window.
+fn last_line(log: &Path) -> String {
+    let text = std::fs::read(log).map(|b| String::from_utf8_lossy(&b).into_owned()).unwrap_or_default();
+    text.lines().rev().find(|l| !l.trim().is_empty()).unwrap_or("").trim().chars().take(200).collect()
+}
 
 pub async fn launch_backend(app: AppHandle) -> Result<(), String> {
-    let port = {
-        let s = app.state::<AppState>();
-        let x = *s.sidecar_port.lock().unwrap(); x
-    };
+    let port = free_port(PORT.load(Ordering::Relaxed))?;
+    PORT.store(port, Ordering::Relaxed);
 
     // The model and presets are written while the app runs, so they live in the
     // user's app data folder (~/Library/Application Support/art.turrrbo.app/ on
@@ -28,20 +53,7 @@ pub async fn launch_backend(app: AppHandle) -> Result<(), String> {
         .app_data_dir()
         .ok_or("Could not resolve the app data directory")?;
 
-    // Sidecar sits next to the main binary at Contents/MacOS/
-    let exe_dir = std::env::current_exe()
-        .map_err(|e| format!("Cannot find current exe: {}", e))?;
-    let exe_dir = exe_dir.parent()
-        .ok_or("Cannot find exe directory")?;
-
-    // Try both the exact triple name and a plain name
-    let sidecar_triple = format!("turrrbo-backend-{}", get_target_triple());
-    let sidecar_path = exe_dir.join(&sidecar_triple);
-    let sidecar_path = if sidecar_path.exists() {
-        sidecar_path
-    } else {
-        exe_dir.join("turrrbo-backend")
-    };
+    let sidecar_path = find_backend(&app)?;
 
     let models_dir  = data_dir.join("models");
     let presets_dir = data_dir.join("presets");
@@ -50,7 +62,13 @@ pub async fn launch_backend(app: AppHandle) -> Result<(), String> {
             .map_err(|e| format!("Could not create {:?}: {}", dir, e))?;
     }
 
-    println!("[sidecar] exe_dir:     {:?}", exe_dir);
+    // Everything the backend says goes here, so a failed start can be explained.
+    let log_path = data_dir.join("backend.log");
+    let log = File::create(&log_path).map_err(|e| format!("Could not create {:?}: {}", log_path, e))?;
+    let log_too = log.try_clone().map_err(|e| e.to_string())?;
+
+    println!("[sidecar] port:        {}", port);
+    println!("[sidecar] log:         {:?}", log_path);
     println!("[sidecar] sidecar:     {:?}", sidecar_path);
     println!("[sidecar] models_dir:  {:?}", models_dir);
 
@@ -67,6 +85,9 @@ pub async fn launch_backend(app: AppHandle) -> Result<(), String> {
             "--models-dir",  models_dir.to_str().unwrap_or(""),
             "--presets-dir", presets_dir.to_str().unwrap_or(""),
         ])
+        .stdin(std::process::Stdio::null())
+        .stdout(log)
+        .stderr(log_too)
         .spawn()
         .map_err(|e| format!("Failed to spawn sidecar {:?}: {}", sidecar_path, e))?;
 
@@ -78,34 +99,34 @@ pub async fn launch_backend(app: AppHandle) -> Result<(), String> {
 
     println!("[sidecar] spawned, polling health...");
 
-    let client = reqwest::Client::new();
-    for i in 0..MAX_RETRIES {
-        tokio::time::sleep(Duration::from_millis(RETRY_MS)).await;
+    let started = Instant::now();
+    while started.elapsed() < GIVE_UP {
+        tokio::time::sleep(Duration::from_millis(500)).await;
         // If the backend has already quit, waiting longer won't help.
         {
             let s = app.state::<AppState>();
             let mut guard = s.sidecar_child.lock().unwrap();
             if let Some(child) = guard.as_mut() {
                 if let Ok(Some(status)) = child.try_wait() {
-                    return Err(format!("The backend quit while starting ({})", status));
+                    return Err(format!("It quit while starting ({}). {} The details are in {}",
+                        status, last_line(&log_path), log_path.display()));
                 }
             }
         }
-        if let Ok(r) = client.get(HEALTH_URL).send().await {
+        // Without a time limit, one request that is never answered would wait forever.
+        if let Ok(r) = client().get(api("/health")).timeout(Duration::from_secs(5)).send().await {
             if r.status().is_success() {
-                println!("[sidecar] healthy after {}ms", (i + 1) as u64 * RETRY_MS);
+                println!("[sidecar] healthy after {:.1}s", started.elapsed().as_secs_f32());
                 return Ok(());
             }
         }
     }
 
-    Err("The backend took too long to start".into())
+    Err(format!("It took longer than ten minutes. The details are in {}", log_path.display()))
 }
 
 /// Stops the backend started by launch_backend(), if there is one.
-/// On macOS/Linux it sends SIGTERM first: the PyInstaller one-file launcher passes
-/// that on to the Python process it started, so both exit. A hard kill
-/// (SIGKILL) would only end the launcher and leave the Python process running.
+/// On macOS and Linux it asks first (SIGTERM) and only ends it by force if that takes too long.
 pub fn stop_backend(app: &AppHandle) {
     let state = app.state::<AppState>();
     let mut guard = match state.sidecar_child.lock() {
@@ -129,8 +150,7 @@ pub fn stop_backend(app: &AppHandle) {
         }
     }
 
-    // Windows has no SIGTERM, and kill() would only end the launcher. /T ends the
-    // Python process it started as well.
+    // Windows has no SIGTERM. /T also ends anything the backend started.
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
@@ -143,15 +163,4 @@ pub fn stop_backend(app: &AppHandle) {
     let _ = child.kill();
     let _ = child.wait();
     println!("[sidecar] killed");
-}
-
-fn get_target_triple() -> &'static str {
-    #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
-    return "aarch64-apple-darwin";
-    #[cfg(all(target_os = "macos", target_arch = "x86_64"))]
-    return "x86_64-apple-darwin";
-    #[cfg(target_os = "windows")]
-    return "x86_64-pc-windows-msvc";
-    #[cfg(target_os = "linux")]
-    return "x86_64-unknown-linux-gnu";
 }

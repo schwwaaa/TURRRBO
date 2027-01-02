@@ -29,6 +29,9 @@ for p in packages:
     d, b, h = collect_all(p)
     datas += d; binaries += b; hiddenimports += h
 
+# PyTorch's C++ headers and CMake files are only for compiling against it.
+datas = [d for d in datas if not d[1].replace("\\", "/").startswith(("torch/include", "torch/share/cmake"))]
+
 a = Analysis(
     [str(BACKEND / "api" / "server.py")],
     pathex=[str(BACKEND)],
@@ -36,5 +39,7 @@ a = Analysis(
     excludes=["tkinter", "matplotlib", "IPython", "tensorboard", "pytest"],
 )
 pyz = PYZ(a.pure)
-exe = EXE(pyz, a.scripts, a.binaries, a.datas, name="turrrbo-backend",
-          console=True, upx=False)
+# A folder, not one file. One file unpacks itself again at every start, and macOS then
+# checks hundreds of brand-new files each time.
+exe = EXE(pyz, a.scripts, exclude_binaries=True, name="turrrbo-backend", console=True, upx=False)
+COLLECT(exe, a.binaries, a.datas, name="backend", upx=False)

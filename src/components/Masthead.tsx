@@ -1,4 +1,5 @@
 /* src/components/Masthead.tsx — the logo, and the assistant who reports what is going on. */
+import { useEffect, useState } from "react";
 import { useGeneratorStore } from "../store/generatorStore";
 import wordmark from "../assets/gui/wordmark.png";
 import assistant from "../assets/gui/assistant.jpg";
@@ -13,6 +14,10 @@ export function Masthead() {
     lastResult, previewImagePath, history, cutout, cutoutError, cutting,
   } = useGeneratorStore();
 
+  // After 20 seconds, say why it's taking long.
+  const [slow, setSlow] = useState(false);
+  useEffect(() => { const t = setTimeout(() => setSlow(true), 20_000); return () => clearTimeout(t); }, []);
+
   const failed = !generating && lastResult?.ok === false;
   const model = models.find((m) => m.id === selectedModelId);
   const downloading = models.find((m) => m.state === "downloading");
@@ -20,8 +25,10 @@ export function Masthead() {
 
   // The opening word is the joke. What follows always says what is really happening.
   let says: [string, string];
-  if (backendError) says = ["I apologize for the confusion!", "The backend didn't start. Quit TURRRBO and open it again."];
-  else if (!backendStatus?.healthy) says = ["Certainly!", "I'm starting the backend. The first time takes longer."];
+  if (backendError) says = ["I apologize for the confusion!", `The backend didn't start. ${backendError}`];
+  else if (!backendStatus?.healthy) says = ["Certainly!", slow
+    ? "I'm still starting the backend. Your computer checks a new app the first time, which can take a few minutes."
+    : "I'm starting the backend. The first time takes longer."];
   else if (failed) says = ["You're absolutely right, and I apologize!", "That image didn't work. The reason is on the screen."];
   else if (generating) says = ["Absolutely!", `Making ${batchSize > 1 ? `image ${Math.min(batchDone + 1, batchSize)} of ${batchSize}` : "your image"} on ${gpu}. ${WORKING[(history.length + batchDone) % WORKING.length]}`];
   else if (downloading) says = ["Great choice!", `${downloading.name} is downloading.`];

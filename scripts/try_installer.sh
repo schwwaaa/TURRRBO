@@ -23,9 +23,12 @@ case "$(uname -s)" in
     # What macOS thinks of it as a download. "rejected" is expected without an Apple account.
     xattr -w com.apple.quarantine "0081;00000000;Safari;" "$installed"
     spctl --assess --type execute -vv "$installed" || true
-    xattr -dr com.apple.quarantine "$installed"
+    # After someone allows the app, the files inside it still carry the download mark.
+    xattr -r -w com.apple.quarantine "0083;$(printf %x "$(date +%s)");Safari;" "$installed"
+    xattr -w com.apple.quarantine "01c3;$(printf %x "$(date +%s)");Safari;" "$installed"
+    open_app() { /Applications/TURRRBO.app/Contents/MacOS/TURRRBO > app.log 2>&1 & }
+    log="$HOME/Library/Application Support/art.turrrbo.app/backend.log"
     # Started directly, so its messages end up in the log and TURRRBO_DEVICE is passed on.
-    /Applications/TURRRBO.app/Contents/MacOS/TURRRBO > app.log 2>&1 &
     shot() { screencapture -x screenshot.png; }
     quit() { osascript -e 'quit app "TURRRBO"'; }
     ;;
@@ -35,7 +38,8 @@ case "$(uname -s)" in
     app="$(cygpath "$LOCALAPPDATA")/TURRRBO/TURRRBO.exe"
     [ -f "$app" ] || { echo "Not installed where expected:"; ls "$(cygpath "$LOCALAPPDATA")/TURRRBO" || true; exit 1; }
     installed="$(dirname "$app")"
-    "$app" > app.log 2>&1 &
+    open_app() { "$app" > app.log 2>&1 & }
+    log="$(cygpath "$APPDATA")/art.turrrbo.app/backend.log"
     shot() { powershell -Command "Add-Type -AssemblyName System.Windows.Forms,System.Drawing; \$b=[Windows.Forms.Screen]::PrimaryScreen.Bounds; \$i=New-Object Drawing.Bitmap \$b.Width,\$b.Height; [Drawing.Graphics]::FromImage(\$i).CopyFromScreen(0,0,0,0,\$i.Size); \$i.Save('screenshot.png')"; }
     quit() { MSYS_NO_PATHCONV=1 taskkill /IM TURRRBO.exe; }
     ;;
@@ -49,12 +53,28 @@ for file in LICENSE NVIDIA_STYLEGAN2_ADA_LICENSE.txt THIRD_PARTY_LICENSES.txt; d
   echo "  ok    license file: $found"
 done
 
-for i in $(seq 120); do up && break; sleep 2; done
-if ! up; then echo "  FAIL  the installed app's backend didn't start"; cat app.log; shot || true; exit 1; fi
-echo "  ok    the installed app started its backend ($(curl -fsS "$HEALTH"))"
+give_up() { echo "  FAIL  $1"; cat app.log "$log" || true; shot || true; exit 1; }
+
+began=$(date +%s)
+open_app
+for i in $(seq 120); do up && break; sleep 1; done
+up || give_up "the installed app's backend didn't start"
+echo "  ok    the installed app started its backend in $(($(date +%s) - began)) seconds ($(curl -fsS "$HEALTH"))"
 sleep 12
 shot || echo "  (no screenshot)"
 quit
 for i in $(seq 15); do up || break; sleep 1; done
-if up; then echo "  FAIL  the backend kept running after quitting"; cat app.log; exit 1; fi
+if up; then give_up "the backend kept running after quitting"; fi
 echo "  ok    quitting the app stopped the backend"
+
+# Another program has the usual port and never answers. TURRRBO has to start anyway.
+node -e 'require("net").createServer(() => {}).listen(47474, "127.0.0.1")' &
+blocker=$!
+sleep 2
+began=$(date +%s)
+open_app
+for i in $(seq 120); do grep -q "GET /catalog.* 200" "$log" 2>/dev/null && break; sleep 1; done
+grep -q "GET /catalog.* 200" "$log" || give_up "the app didn't start while its port was taken"
+echo "  ok    with its port taken, the app used another one and showed the heads in $(($(date +%s) - began)) seconds"
+quit
+kill "$blocker"

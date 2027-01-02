@@ -8,7 +8,7 @@ export const pictureOf = (id: string) => pictures[`../assets/gui/channels/${id}.
 const mb = (bytes: number) => Math.round(bytes / 1_000_000);
 
 export function ModelCatalog() {
-  const { models, loadModels, selectedModelId, selectModel, backendStatus } = useGeneratorStore();
+  const { models, loadModels, selectedModelId, selectModel, backendStatus, backendError } = useGeneratorStore();
   // A model that isn't downloaded can be looked at without switching to it.
   const [openId, setOpenId] = useState<string | null>(null);
 
@@ -22,6 +22,7 @@ export function ModelCatalog() {
     <section className="fill" aria-label="Models">
       <div className="scroll">
         <h2 className="title">Pick a head</h2>
+        {models.length === 0 && !backendError && <p className="note">The heads show up here as soon as the backend has started.</p>}
         <ul className="heads">
           {models.map((m) => {
             const ready = m.state === "ready";
