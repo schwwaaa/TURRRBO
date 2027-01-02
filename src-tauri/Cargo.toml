@@ -1,6 +1,6 @@
 [package]
 name = "turrrbo"
-version = "0.1.1"
+version = "0.1.2"
 description = "TURRRBO — StyleGAN image instrument for artists"
 authors = ["TURRRBO"]
 license-file = "../LICENSE"
