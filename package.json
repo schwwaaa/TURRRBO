@@ -17,7 +17,7 @@
     "tauri:build:windows": "npm run sidecar && npx tauri build --bundles nsis",
     "licenses": "node scripts/python.mjs scripts/licenses.py",
     "release": "node scripts/release.mjs",
-    "make:dmg": "APP=\"src-tauri/target/release/bundle/macos/TURRRBO.app\" && DMG=\"src-tauri/target/release/bundle/dmg/TURRRBO_${npm_package_version}.dmg\" && mkdir -p src-tauri/target/release/bundle/dmg && STAGING=$(mktemp -d) && cp -r \"$APP\" \"$STAGING/TURRRBO.app\" && ln -s /Applications \"$STAGING/Applications\" && hdiutil create -volname TURRRBO -srcfolder \"$STAGING\" -ov -format UDZO \"$DMG\" && rm -rf \"$STAGING\" && echo \"Built: $DMG\""
+    "make:dmg": "bash scripts/make_dmg.sh"
   },
   "dependencies": {
     "@fontsource/rubik": "^6.0.1",

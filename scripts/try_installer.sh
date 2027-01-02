@@ -15,6 +15,15 @@ case "$(uname -s)" in
     cp -R /tmp/turrrbo-dmg/TURRRBO.app /Applications/
     hdiutil detach -quiet /tmp/turrrbo-dmg
     installed="/Applications/TURRRBO.app"
+    # A downloaded app whose signature doesn't cover all of it is "damaged" to macOS.
+    if ! codesign --verify --deep --strict --verbose=2 "$installed"; then
+      echo "  FAIL  macOS would call the downloaded app damaged"; exit 1
+    fi
+    echo "  ok    the app's signature covers all of it"
+    # What macOS thinks of it as a download. "rejected" is expected without an Apple account.
+    xattr -w com.apple.quarantine "0081;00000000;Safari;" "$installed"
+    spctl --assess --type execute -vv "$installed" || true
+    xattr -dr com.apple.quarantine "$installed"
     # Started directly, so its messages end up in the log and TURRRBO_DEVICE is passed on.
     /Applications/TURRRBO.app/Contents/MacOS/TURRRBO > app.log 2>&1 &
     shot() { screencapture -x screenshot.png; }
