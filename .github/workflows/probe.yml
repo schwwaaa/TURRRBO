@@ -1,0 +1,29 @@
+name: Probe startup
+on: { push: { branches: [probe-startup] } }
+permissions: { contents: read, actions: read }
+jobs:
+  probe:
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: TURRRBO-Mac, path: dmg, run-id: 53273313925, github-token: "${{ github.token }}" }
+      - shell: bash
+        run: |
+          set +e
+          hdiutil attach -quiet -nobrowse -mountpoint /tmp/d dmg/*.dmg; cp -R /tmp/d/TURRRBO.app /Applications/; A=/Applications/TURRRBO.app
+          sw_vers; spctl --status; scutil --proxy | head -20
+          H=http://127.0.0.1:47474/health
+          try() { # label
+            s=$(date +%s); open -n "$A"; echo "open exit $?"
+            for i in $(seq 150); do curl -fsS -m 2 $H >/dev/null 2>&1 && break; sleep 1; done
+            curl -fsS -m 2 $H >/dev/null 2>&1 && echo "RESULT $1: healthy after $(( $(date +%s)-s ))s" || { echo "RESULT $1: NOT healthy after $(( $(date +%s)-s ))s"; ps aux | grep -i turrrbo | grep -v grep; log show --last 3m --style compact --predicate 'process == "syspolicyd" OR process == "amfid" OR eventMessage CONTAINS[c] "turrrbo"' | grep -i "turrrbo\|deny\|reject\|malware" | tail -40; }
+            sleep 3; screencapture -x "shot-$1.png"; osascript -e 'quit app "TURRRBO"'; sleep 8; pkill -f turrrbo-backend; sleep 2
+          }
+          try plain1; try plain2
+          xattr -r -w com.apple.quarantine "01c1;$(printf %x $(date +%s));Safari;$(uuidgen)" "$A"; xattr -l "$A/Contents/MacOS/turrrbo-backend"
+          try approved1; try approved2
+          echo "--- backend alone"; ( time ( "$A/Contents/MacOS/turrrbo-backend" --port 47499 > alone.log 2>&1 & p=$!; for i in $(seq 120); do curl -fsS -m 2 http://127.0.0.1:47499/health >/dev/null 2>&1 && break; kill -0 $p 2>/dev/null || { echo died; break; }; sleep 1; done ) ); tail -5 alone.log; pkill -f turrrbo-backend
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: shots, path: "shot-*.png" }
