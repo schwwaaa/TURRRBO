@@ -1,6 +1,6 @@
 #!/bin/bash
 # scripts/try_installer.sh — used by the automated builds. Installs the finished app,
-# opens it, waits for its backend, takes a screenshot, quits, and checks that the
+# checks its license files, opens it, waits for its backend, takes a screenshot, quits, and checks that the
 # backend stopped too. Not meant for your own computer: it installs and quits TURRRBO.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -14,6 +14,7 @@ case "$(uname -s)" in
     hdiutil attach -quiet -nobrowse -mountpoint /tmp/turrrbo-dmg src-tauri/target/release/bundle/dmg/*.dmg
     cp -R /tmp/turrrbo-dmg/TURRRBO.app /Applications/
     hdiutil detach -quiet /tmp/turrrbo-dmg
+    installed="/Applications/TURRRBO.app"
     # Started directly, so its messages end up in the log and TURRRBO_DEVICE is passed on.
     /Applications/TURRRBO.app/Contents/MacOS/TURRRBO > app.log 2>&1 &
     shot() { screencapture -x screenshot.png; }
@@ -24,12 +25,20 @@ case "$(uname -s)" in
     powershell -Command "Start-Process -Wait -FilePath '$installer' -ArgumentList '/S'"
     app="$(cygpath "$LOCALAPPDATA")/TURRRBO/TURRRBO.exe"
     [ -f "$app" ] || { echo "Not installed where expected:"; ls "$(cygpath "$LOCALAPPDATA")/TURRRBO" || true; exit 1; }
+    installed="$(dirname "$app")"
     "$app" > app.log 2>&1 &
     shot() { powershell -Command "Add-Type -AssemblyName System.Windows.Forms,System.Drawing; \$b=[Windows.Forms.Screen]::PrimaryScreen.Bounds; \$i=New-Object Drawing.Bitmap \$b.Width,\$b.Height; [Drawing.Graphics]::FromImage(\$i).CopyFromScreen(0,0,0,0,\$i.Size); \$i.Save('screenshot.png')"; }
     quit() { MSYS_NO_PATHCONV=1 taskkill /IM TURRRBO.exe; }
     ;;
   *) echo "Only for Mac and Windows."; exit 1;;
 esac
+
+# The licenses of everything inside have to be in the installed app.
+for file in LICENSE NVIDIA_STYLEGAN2_ADA_LICENSE.txt THIRD_PARTY_LICENSES.txt; do
+  found=$(find "$installed" -type f -name "$file" -size +0 | head -n 1)
+  [ -n "$found" ] || { echo "  FAIL  $file isn't in the installed app"; exit 1; }
+  echo "  ok    license file: $found"
+done
 
 for i in $(seq 120); do up && break; sleep 2; done
 if ! up; then echo "  FAIL  the installed app's backend didn't start"; cat app.log; shot || true; exit 1; fi
